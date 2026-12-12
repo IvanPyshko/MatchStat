@@ -25,6 +25,8 @@ input,select{font:16px system-ui;padding:10px;border-radius:10px;border:1px soli
 .bar .b{flex:1}
 .sheet{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}
 .sheet>div{background:var(--bg);width:100%;max-height:80vh;overflow:auto;padding:14px;border-radius:18px 18px 0 0}
+.sheet>div.pick{display:flex;flex-direction:column;overflow:hidden}
+.plist{overflow:auto;min-height:120px;max-height:calc(80vh - 150px)}
 .hint{color:var(--hint);font-size:14px}
 #pend{position:fixed;top:8px;right:10px;z-index:30;background:#d97706;color:#fff;border-radius:10px;padding:4px 8px;font-size:13px}
 .tabs{display:flex;gap:8px}.tabs .b{flex:1}.tabs .on{background:var(--acc);color:var(--accfg)}
@@ -129,11 +131,26 @@ function squadTab(editable){
 }
 function pickPlayerToSquad(){
   const close=()=>sh.remove();
-  const sh=el("div",{class:"sheet",onclick:close},el("div",{onclick:e=>e.stopPropagation()},
+  const list=el("div",{class:"plist"});
+  const q=el("input",{type:"search",placeholder:"Имя или фамилия",autocomplete:"off",enterkeyhint:"search"});
+  const render=()=>{
+    const words=q.value.trim().toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
+    const players=S.players.filter(p=>!S.squad[p.id]).filter(p=>{
+      const name=p.name.toLocaleLowerCase("ru");
+      return words.every(w=>name.includes(w));
+    }).sort(byName);
+    list.replaceChildren(...(players.length
+      ?players.map(p=>el("button",{class:"pl",style:"background:#334155",onclick:()=>{close();chooseTeam(p)}},p.name))
+      :[el("div",{class:"hint",style:"padding:8px 0"},"Никого не найдено")]));
+  };
+  q.oninput=render;
+  const sh=el("div",{class:"sheet",onclick:close},el("div",{class:"pick",onclick:e=>e.stopPropagation()},
     el("div",{class:"hint"},"Кого добавить в состав?"),
-    ...S.players.filter(p=>!S.squad[p.id]).sort(byName).map(p=>el("button",{class:"pl",style:"background:#334155",onclick:()=>{close();chooseTeam(p)}},p.name)),
+    q,list,
     el("button",{class:"b wide",onclick:close},"Отмена")));
-  document.body.append(sh)}
+  render();
+  document.body.append(sh);
+  q.focus()}
 function chooseTeam(p){
   const close=()=>sh.remove();
   const sh=el("div",{class:"sheet",onclick:close},el("div",{onclick:e=>e.stopPropagation()},
@@ -142,7 +159,7 @@ function chooseTeam(p){
     el("button",{class:"b wide",onclick:close},"Отмена")));
   document.body.append(sh)}
 async function saveSquad(){
-  try{await call("set_squad",{p_tour:S.tour.id,p_assignments:Object.entries(S.squad).map(([player_id,team_id])=>({player_id,team_id}))});say("Состав сохранён");if(S.view==="tour")draw()}
+  try{await call("set_squad",{p_tour:S.tour.id,p_assignments:Object.entries(S.squad).map(([player_id,team_id])=>({player_id,team_id}))});if(S.view==="tour")draw()}
   catch(e){say(e.message.replace("player_has_activity:","У игрока уже есть голы/пасы в этом туре:"))}}
 
 function matchesTab(editable){
