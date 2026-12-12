@@ -62,6 +62,7 @@ const byName=(a,b)=>a.name.localeCompare(b.name,"ru");
 const P=id=>(S.players.find(p=>p.id===id)||{name:"?"}).name;
 const T=id=>S.teams.find(t=>t.id===id);
 const mine=tid=>S.players.filter(p=>S.squad[p.id]===tid).sort(byName);
+const gkLast=(arr,gk)=>[...arr.filter(p=>p.id!==gk),...arr.filter(p=>p.id===gk)];
 const score=(m,tid)=>S.goals.filter(g=>g.match_id===m.id&&g.team_id===tid).length;
 // последний тур — редактируемый
 const isEditable=t=>!t?!1:t.id===S.lastTourId;
@@ -171,7 +172,7 @@ function matchesTab(editable){
     return el("div",{class:"row",onclick:()=>{S.match=m;S.view="match";draw()}},
       el("div",{class:"n"},
         el("div",{class:"hint",style:"margin-bottom:6px"},
-          `${h.name} — ${a.name} · В: ${P(m.goalkeeper_home)||"?"} / ${P(m.goalkeeper_away)||"?"}`),
+          `${h.name} — ${a.name}`),
         el("div",{},el("b",{style:`color:${h.color}`},h.name)," ",score(m,h.id)," : ",score(m,a.id)," ",el("b",{style:`color:${a.color}`},a.name)),
         ...goals.map(g=>el("div",{class:"goal-row",style:`border-left-color:${T(g.team_id).color};margin-top:4px;padding-left:8px;font-size:13px;color:var(--hint)`},
           "⚽ ",P(g.scorer_id),g.assist_id?` (пас: ${P(g.assist_id)})`:"",g.team_id===h.id?` · ${h.name}`:` · ${a.name}`))),
@@ -197,7 +198,7 @@ function matchView(){
     const gk=t.id===H.id?gkH:gkA;
     return el("div",{},
       el("div",{class:"hint",style:`color:${t.color}`},t.name,gk?` · В: ${P(gk)}`:""),
-      ...mine(t.id).map(p=>el("button",{class:"pl",style:`background:${t.color}`,onclick:()=>pickAssist(t,p)},
+      ...gkLast(mine(t.id),gk).map(p=>el("button",{class:"pl",style:`background:${t.color}`,onclick:()=>pickAssist(t,p)},
         p.name, p.id===gk?" (В)":"")));
   };
   const gl=S.goals.filter(g=>g.match_id===m.id).slice().reverse();
@@ -213,10 +214,11 @@ function matchView(){
 function pickAssist(t,scorer){
   if(!isEditable(S.tour))return;
   const close=()=>sh.remove();
+  const gk=t.id===S.match.home_team_id?S.match.goalkeeper_home:S.match.goalkeeper_away;
   const sh=el("div",{class:"sheet",onclick:close},el("div",{onclick:e=>e.stopPropagation()},
     el("div",{class:"hint"},`Гол: ${scorer.name}. Кто отдал пас?`),
     el("button",{class:"pl",style:"background:#475569",onclick:()=>{close();addGoal(t,scorer.id,null)}},"Без ассиста"),
-    ...mine(t.id).filter(p=>p.id!==scorer.id).map(p=>el("button",{class:"pl",style:`background:${t.color}`,onclick:()=>{close();addGoal(t,scorer.id,p.id)}},p.name)),
+    ...gkLast(mine(t.id).filter(p=>p.id!==scorer.id),gk).map(p=>el("button",{class:"pl",style:`background:${t.color}`,onclick:()=>{close();addGoal(t,scorer.id,p.id)}},p.name)),
     el("button",{class:"b wide",onclick:close},"Отмена")));
   document.body.append(sh)}
 
