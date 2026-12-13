@@ -33,7 +33,7 @@
 
   .card {
     position:relative; font-size:clamp(14px, 4.8vw, 21px); color:var(--ink);
-    width:20em; height:29.4em; padding:1.6em 1.5em; flex:none;
+    width:20em; height:31.6em; padding:1.6em 1.5em; flex:none;
     background:linear-gradient(155deg,var(--gold1) 0%,var(--gold2) 45%,var(--gold3) 100%);
     clip-path:polygon(50% 0,88% 5%,100% 9%,100% 88%,50% 100%,0 88%,0 9%,12% 5%);
     filter:drop-shadow(0 12px 24px rgba(0,0,0,.5));
@@ -55,6 +55,10 @@
   .season {
     margin-top:.55em; text-align:center; font-size:.8em; font-weight:600;
     letter-spacing:2px; text-transform:uppercase; color:var(--ink); opacity:.8;
+  }
+  .ach {
+    margin-top:.5em; text-align:center; font-size:.8em; font-weight:700; line-height:1.25; color:var(--ink);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.5em;
   }
   .stats { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,auto); grid-auto-flow:column; gap:.4em .6em; padding:.9em .4em 0; }
   .stat { display:flex; align-items:baseline; gap:.4em; font-size:1.4em; font-weight:700; white-space:nowrap; }
@@ -205,6 +209,15 @@ async function getStats(id, year) {
   return rows[0];
 }
 
+// ачивка игрока в выбранном сезоне (таблица achievements)
+async function getAchievement(id, year) {
+  if (!id || year == null || year === "") return null;
+  try {
+    const rows = await api(`achievements?select=achievement&player_id=eq.${id}&year=eq.${encodeURIComponent(year)}&limit=1`);
+    return rows[0] ? rows[0].achievement : null;
+  } catch (e) { return null; }
+}
+
 const getMusicLink = async id => (await api(`players?select=music_track_link&id=eq.${id}`))[0]?.music_track_link || null;
 
 let MAX = {};
@@ -270,7 +283,7 @@ function totalCell(labelText, value, key) {
   d.append(s); return d;
 }
 
-function render(s, yearForLabel) {
+function render(s, yearForLabel, ach) {
   const root = document.getElementById("root");
   root.replaceChildren();
   if (!s) { root.append(el("p", "err", "Нет данных по этому игроку за выбранный сезон")); return; }
@@ -294,6 +307,7 @@ function render(s, yearForLabel) {
   const season = (s.year != null && s.year !== "") ? String(s.year) : (yearForLabel ? String(yearForLabel) : null);
   if (season) card.append(top, box, el("div", "season", "Сезон " + season));
   else card.append(top, box);
+  if (ach) card.append(el("div", "ach", ach));
 
   const stats = el("div", "stats");
   [["ГОЛЫ", s.goals], ["ПАСЫ", s.assists], ["Г+П", s.goal_assists],
@@ -388,8 +402,8 @@ async function show() {
   const { id, year } = currentSelection();
   if (!id) return;
   try {
-    const s = await getStats(id, year);
-    lastSig = JSON.stringify([s, MAX, year]); render(s, year);
+    const [s, ach] = await Promise.all([getStats(id, year), getAchievement(id, year)]);
+    lastSig = JSON.stringify([s, MAX, year, ach]); render(s, year, ach);
     getMusicLink(id).then(m => { if (id === picker.value) { curMusic = m; setMusic(m); } })
                     .catch(() => { curMusic = null; setMusic(null); });
   } catch (e) { document.getElementById("root").replaceChildren(el("p", "err", e.message)); }
@@ -401,9 +415,9 @@ async function refresh() {
   busy = true;
   const { id, year } = currentSelection();
   try {
-    const [s] = await Promise.all([getStats(id, year), loadMax(year)]);
-    const sig = JSON.stringify([s, MAX, year]);
-    if (id === picker.value && seasonPicker.value === year && sig !== lastSig) { lastSig = sig; render(s, year); }
+    const [s, , ach] = await Promise.all([getStats(id, year), loadMax(year), getAchievement(id, year)]);
+    const sig = JSON.stringify([s, MAX, year, ach]);
+    if (id === picker.value && seasonPicker.value === year && sig !== lastSig) { lastSig = sig; render(s, year, ach); }
     const m = await getMusicLink(id);
     if (id === picker.value && m !== curMusic) { curMusic = m; setMusic(m); }
   } catch (e) {}
