@@ -70,8 +70,9 @@ const OG=()=>S.players.find(p=>p.name==="Автогол");
 const isOG=id=>{const o=OG();return !!o&&o.id===id};
 // пометка 🔄, если игрок забил/отдал пас за команду, в составе которой он не числится (замена)
 const subMark=(g,pid)=>(pid&&!isOG(pid)&&S.squad[pid]&&S.squad[pid]!==g.team_id)?" 🔄":"";
-// последний тур — редактируемый
-const isEditable=t=>!t?!1:t.id===S.lastTourId;
+// админы редактируют любой тур; остальные (viewer) только смотрят
+const canEdit=()=>!!S.me&&S.me.role!=="viewer";
+const isEditable=t=>!!t&&canEdit();
 
 const topbar=(title,back)=>el("div",{class:"top"},back?el("button",{class:"b",onclick:back},"←"):null,el("h1",{},title));
 const draw=()=>({home,tour:tourView,match:matchView})[S.view]();
@@ -97,10 +98,10 @@ addEventListener("online",pump);
 function home(){
   const d=el("input",{type:"date",value:new Date().toISOString().slice(0,10)});
   $.replaceChildren(topbar("MatchStat · ввод"),
-    el("div",{class:"hint"},`${S.me.name} · ${S.me.role==="owner"?"владелец":"админ"}`),
-    el("div",{class:"row"},d,el("button",{class:"b p",onclick:async()=>{try{await call("create_tour",{p_played_on:d.value});await loadTours();open(S.tours.find(t=>t.played_on===d.value))}catch(e){say(e.message)}}},"+ Тур")),
+    el("div",{class:"hint"},canEdit()?`${S.me.name} · ${S.me.role==="owner"?"владелец":"админ"}`:`Режим просмотра · ваш Telegram-id: ${S.me.id}`),
+    canEdit()?el("div",{class:"row"},d,el("button",{class:"b p",onclick:async()=>{try{await call("create_tour",{p_played_on:d.value});await loadTours();open(S.tours.find(t=>t.played_on===d.value))}catch(e){say(e.message)}}},"+ Тур")):null,
     ...S.tours.map(t=>el("div",{class:"row",onclick:()=>open(t)},
-      el("div",{class:"n"},`Тур ${t.tour_number}/${t.tour_year}`, isEditable(t)?el("span",{class:"badge",style:"background:var(--acc);color:var(--accfg)"},"текущий"):el("span",{class:"badge"},"архив")),
+      el("div",{class:"n"},`Тур ${t.tour_number}/${t.tour_year}`, t.id===S.lastTourId?el("span",{class:"badge",style:"background:var(--acc);color:var(--accfg)"},"последний"):null),
       el("span",{class:"hint"},t.played_on))),
     S.me.role==="owner"?el("button",{class:"b wide",onclick:adminsView},"Админы"):null)}
 
@@ -117,7 +118,7 @@ async function open(t){
 function tourView(){
   const t=S.tour, editable=isEditable(t);
   const tabs=el("div",{class:"tabs"},...[["matches","Матчи"],["squad","Состав"]].map(([k,l])=>el("button",{class:"b"+(S.tab===k?" on":""),onclick:()=>{S.tab=k;draw()}},l)));
-  $.replaceChildren(topbar(`Тур ${t.tour_number} · ${t.played_on}${editable?" · текущий":" · архив"}`,()=>{S.view="home";draw()}),tabs,S.tab==="squad"?squadTab(editable):matchesTab(editable))}
+  $.replaceChildren(topbar(`Тур ${t.tour_number} · ${t.played_on}${t.id===S.lastTourId?" · последний":""}${editable?"":" · просмотр"}`,()=>{S.view="home";draw()}),tabs,S.tab==="squad"?squadTab(editable):matchesTab(editable))}
 
 function squadTab(editable){
   const d=el("div"),cnt=el("div",{class:"hint",style:"margin:8px 0"}),list=el("div");
@@ -213,9 +214,9 @@ function matchView(){
       editable?el("button",{class:"pl alt",onclick:()=>pickSub("Гол забил игрок из другой команды (замена)",t,[],p=>pickAssist(t,p))},"🔄 Замена"):null);
   };
   const gl=S.goals.filter(g=>g.match_id===m.id).slice().reverse();
-  $.replaceChildren(topbar(`Матч · ${editable?"текущий":"архив"}`,()=>{if(Q.length)return say("Ещё отправляются данные…");S.view="tour";S.tab="matches";draw()}),
+  $.replaceChildren(topbar(`Матч${editable?"":" · просмотр"}`,()=>{if(Q.length)return say("Ещё отправляются данные…");S.view="tour";S.tab="matches";draw()}),
     el("div",{class:"score"},el("span",{style:`color:${H.color}`},score(m,H.id))," : ",el("span",{style:`color:${A.color}`},score(m,A.id))),
-    el("div",{class:"hint"},editable?"Нажмите на автора гола. Автогол и замена — внизу колонки команды, которой засчитывается гол":"Просмотр: ввод в архивном туре запрещён"),
+    el("div",{class:"hint"},editable?"Нажмите на автора гола. Автогол и замена — внизу колонки команды, которой засчитывается гол":"Режим просмотра: редактировать могут только админы"),
     el("div",{class:"cols"},col(H),col(A)),
     el("div",{class:"hint",style:"margin-top:14px"},"Голы (последние сверху)"),
     ...gl.map(g=>el("div",{class:"row goal-row",style:`border-left-color:${T(g.team_id).color}`},
