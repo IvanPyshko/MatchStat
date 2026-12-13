@@ -20,6 +20,7 @@ input,select{font:16px system-ui;padding:10px;border-radius:10px;border:1px soli
 .dot.on{opacity:1;border-color:#fff}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pl{width:100%;margin:4px 0;text-align:left;border-radius:10px;padding:14px 10px;border:0;color:#fff;font:600 15px system-ui}
+.pl.alt{background:#334155;border:2px dashed #fff5;padding:12px 8px}
 .score{font-size:44px;font-weight:800;text-align:center;margin:8px 0}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);display:flex;gap:8px}
 .bar .b{flex:1}
@@ -64,6 +65,11 @@ const T=id=>S.teams.find(t=>t.id===id);
 const mine=tid=>S.players.filter(p=>S.squad[p.id]===tid).sort(byName);
 const gkLast=(arr,gk)=>[...arr.filter(p=>p.id!==gk),...arr.filter(p=>p.id===gk)];
 const score=(m,tid)=>S.goals.filter(g=>g.match_id===m.id&&g.team_id===tid).length;
+// «Автогол» — служебный игрок: в составы не добавляется, но выбирается как автор гола
+const OG=()=>S.players.find(p=>p.name==="Автогол");
+const isOG=id=>{const o=OG();return !!o&&o.id===id};
+// пометка 🔄, если игрок забил/отдал пас за команду, в составе которой он не числится (замена)
+const subMark=(g,pid)=>(pid&&!isOG(pid)&&S.squad[pid]&&S.squad[pid]!==g.team_id)?" 🔄":"";
 // последний тур — редактируемый
 const isEditable=t=>!t?!1:t.id===S.lastTourId;
 
@@ -136,7 +142,8 @@ function pickPlayerToSquad(){
   const q=el("input",{type:"search",placeholder:"Имя или фамилия",autocomplete:"off",enterkeyhint:"search"});
   const render=()=>{
     const words=q.value.trim().toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
-    const players=S.players.filter(p=>!S.squad[p.id]).filter(p=>{
+    // «Автогол» в состав не добавляем
+    const players=S.players.filter(p=>!S.squad[p.id]&&!isOG(p.id)).filter(p=>{
       const name=p.name.toLocaleLowerCase("ru");
       return words.every(w=>name.includes(w));
     }).sort(byName);
@@ -175,7 +182,7 @@ function matchesTab(editable){
           `${h.name} — ${a.name}`),
         el("div",{},el("b",{style:`color:${h.color}`},h.name)," ",score(m,h.id)," : ",score(m,a.id)," ",el("b",{style:`color:${a.color}`},a.name)),
         ...goals.map(g=>el("div",{class:"goal-row",style:`border-left-color:${T(g.team_id).color};margin-top:4px;padding-left:8px;font-size:13px;color:var(--hint)`},
-          "⚽ ",P(g.scorer_id),g.assist_id?` (пас: ${P(g.assist_id)})`:"",g.team_id===h.id?` · ${h.name}`:` · ${a.name}`))),
+          "⚽ ",P(g.scorer_id),subMark(g,g.scorer_id),g.assist_id?` (пас: ${P(g.assist_id)}${subMark(g,g.assist_id)})`:"",g.team_id===h.id?` · ${h.name}`:` · ${a.name}`))),
       editable?el("button",{class:"b",onclick:e=>{e.stopPropagation();ask("Удалить матч и все его голы?",async()=>{try{await call("delete_match",{p_match:m.id});await open(S.tour)}catch(x){say(x.message)}})}},"🗑"):null)}));
   if(editable){
     const opts=()=>S.teams.map(t=>el("option",{value:t.id},t.name));
@@ -194,31 +201,61 @@ function matchesTab(editable){
 function matchView(){
   const m=S.match,H=T(m.home_team_id),A=T(m.away_team_id),editable=isEditable(S.tour);
   const gkH=m.goalkeeper_home,gkA=m.goalkeeper_away;
+  const og=OG();
   const col=t=>{
     const gk=t.id===H.id?gkH:gkA;
     return el("div",{},
       el("div",{class:"hint",style:`color:${t.color}`},t.name,gk?` · В: ${P(gk)}`:""),
       ...gkLast(mine(t.id),gk).map(p=>el("button",{class:"pl",style:`background:${t.color}`,onclick:()=>pickAssist(t,p)},
-        p.name, p.id===gk?" (В)":"")));
+        p.name, p.id===gk?" (В)":"")),
+      // автогол и замена: гол засчитывается команде этой колонки
+      editable&&og?el("button",{class:"pl alt",onclick:()=>addGoal(t,og.id,null)},"🥅 Автогол"):null,
+      editable?el("button",{class:"pl alt",onclick:()=>pickSub("Гол забил игрок из другой команды (замена)",t,[],p=>pickAssist(t,p))},"🔄 Замена"):null);
   };
   const gl=S.goals.filter(g=>g.match_id===m.id).slice().reverse();
   $.replaceChildren(topbar(`Матч · ${editable?"текущий":"архив"}`,()=>{if(Q.length)return say("Ещё отправляются данные…");S.view="tour";S.tab="matches";draw()}),
     el("div",{class:"score"},el("span",{style:`color:${H.color}`},score(m,H.id))," : ",el("span",{style:`color:${A.color}`},score(m,A.id))),
-    el("div",{class:"hint"},editable?"Нажмите на автора гола":"Просмотр: ввод в архивном туре запрещён"),
+    el("div",{class:"hint"},editable?"Нажмите на автора гола. Автогол и замена — внизу колонки команды, которой засчитывается гол":"Просмотр: ввод в архивном туре запрещён"),
     el("div",{class:"cols"},col(H),col(A)),
     el("div",{class:"hint",style:"margin-top:14px"},"Голы (последние сверху)"),
     ...gl.map(g=>el("div",{class:"row goal-row",style:`border-left-color:${T(g.team_id).color}`},
-      el("div",{class:"n"},"⚽ ",P(g.scorer_id),g.assist_id?` (пас: ${P(g.assist_id)})`:" ",el("span",{class:"badge",style:`background:${T(g.team_id).color}`},T(g.team_id).name)),
+      el("div",{class:"n"},"⚽ ",P(g.scorer_id),subMark(g,g.scorer_id),g.assist_id?` (пас: ${P(g.assist_id)}${subMark(g,g.assist_id)})`:" ",el("span",{class:"badge",style:`background:${T(g.team_id).color}`},T(g.team_id).name)),
       editable?el("button",{class:"b",onclick:()=>delGoal(g)},"✕"):null)))}
+
+// выбор игрока из состава другой команды (замена). t — команда, которой засчитывается гол; exclude — id, которых не показывать
+function pickSub(title,t,exclude,cb){
+  const close=()=>sh.remove();
+  const list=el("div",{class:"plist"});
+  const q=el("input",{type:"search",placeholder:"Имя или фамилия",autocomplete:"off",enterkeyhint:"search"});
+  const render=()=>{
+    const words=q.value.trim().toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
+    const rows=[];
+    for(const tm of S.teams.filter(x=>x.id!==t.id)){
+      const ps=mine(tm.id).filter(p=>!exclude.includes(p.id)&&words.every(w=>p.name.toLocaleLowerCase("ru").includes(w)));
+      if(!ps.length)continue;
+      rows.push(el("div",{class:"hint",style:`color:${tm.color};margin-top:6px`},tm.name),
+        ...ps.map(p=>el("button",{class:"pl",style:`background:${tm.color}`,onclick:()=>{close();cb(p)}},p.name)));
+    }
+    list.replaceChildren(...(rows.length?rows:[el("div",{class:"hint",style:"padding:8px 0"},"Никого не найдено")]));
+  };
+  q.oninput=render;
+  const sh=el("div",{class:"sheet",onclick:close},el("div",{class:"pick",onclick:e=>e.stopPropagation()},
+    el("div",{class:"hint"},title),
+    q,list,
+    el("button",{class:"b wide",onclick:close},"Отмена")));
+  render();
+  document.body.append(sh);
+  q.focus()}
 
 function pickAssist(t,scorer){
   if(!isEditable(S.tour))return;
   const close=()=>sh.remove();
   const gk=t.id===S.match.home_team_id?S.match.goalkeeper_home:S.match.goalkeeper_away;
   const sh=el("div",{class:"sheet",onclick:close},el("div",{onclick:e=>e.stopPropagation()},
-    el("div",{class:"hint"},`Гол: ${scorer.name}. Кто отдал пас?`),
+    el("div",{class:"hint"},`Гол: ${scorer.name}${S.squad[scorer.id]&&S.squad[scorer.id]!==t.id?" 🔄":""}. Кто отдал пас?`),
     el("button",{class:"pl",style:"background:#475569",onclick:()=>{close();addGoal(t,scorer.id,null)}},"Без ассиста"),
     ...gkLast(mine(t.id).filter(p=>p.id!==scorer.id),gk).map(p=>el("button",{class:"pl",style:`background:${t.color}`,onclick:()=>{close();addGoal(t,scorer.id,p.id)}},p.name)),
+    el("button",{class:"pl alt",onclick:()=>{close();pickSub("Пас отдал игрок из другой команды (замена)",t,[scorer.id],p=>addGoal(t,scorer.id,p.id))}},"🔄 Замена"),
     el("button",{class:"b wide",onclick:close},"Отмена")));
   document.body.append(sh)}
 
