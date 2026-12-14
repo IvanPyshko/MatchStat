@@ -40,35 +40,35 @@
 
   .card {
     position:relative; font-size:clamp(14px, 4.8vw, 21px); color:var(--ink);
-    width:20em; height:34.2em; padding:1.6em 1.5em; flex:none;
+    width:20em; height:30.6em; padding:1.5em 1.5em; flex:none;
     background:linear-gradient(155deg,var(--gold1) 0%,var(--gold2) 45%,var(--gold3) 100%);
-    clip-path:polygon(50% 0,88% 4.6%,100% 8.4%,100% 92%,50% 100%,0 92%,0 8.4%,12% 4.6%);
+    clip-path:polygon(50% 0,88% 4.2%,100% 7.6%,100% 95%,50% 100%,0 95%,0 7.6%,12% 4.2%);
     filter:drop-shadow(0 12px 24px rgba(0,0,0,.5));
   }
   .card::before { content:""; position:absolute; inset:0; pointer-events:none;
     background:repeating-linear-gradient(115deg,rgba(255,255,255,.18) 0 2px,transparent 2px 26px); }
-  .top { display:flex; height:11.8em; position:relative; }
+  .top { display:flex; height:11.4em; position:relative; }
   .left { width:5.25em; padding-top:.8em; text-align:center; }
   .rating { font-size:3.4em; font-weight:700; line-height:1; }
   .rl { font-size:.75em; letter-spacing:2px; font-weight:600; }
   .prod2 { margin-top:.5em; border-top:2px solid rgba(58,42,8,.45); padding-top:.4em; }
   .prod2 .rl { letter-spacing:1px; line-height:1.1; }
-  .photo { position:absolute; right:-.25em; bottom:0; width:11.6em; height:11.6em; display:flex; align-items:flex-end; justify-content:center; }
+  .photo { position:absolute; right:-.25em; bottom:0; width:11.2em; height:11.2em; display:flex; align-items:flex-end; justify-content:center; }
   .photo img { max-width:100%; max-height:100%; object-fit:contain; object-position:bottom; }
   .ph { font-size:5.6em; opacity:.35; }
   .namebox { height:2.4em; margin-top:.4em; display:flex; align-items:center; justify-content:center; overflow:hidden;
     border-bottom:2px solid rgba(58,42,8,.45); }
   .nm { display:inline-block; white-space:nowrap; font-size:1.7em; font-weight:700; text-transform:uppercase; letter-spacing:1px; line-height:1.1; }
-  .league { margin-top:.35em; text-align:center; font-size:.62em; font-weight:700; letter-spacing:3px; text-transform:uppercase; opacity:.75; }
+  .league { margin-top:.35em; text-align:center; font-size:.8em; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--ink); }
   .season {
-    margin-top:.3em; text-align:center; font-size:.8em; font-weight:600;
+    margin-top:.2em; text-align:center; font-size:.8em; font-weight:400;
     letter-spacing:2px; text-transform:uppercase; color:var(--ink); opacity:.8;
   }
-  .ach { margin-top:.35em; text-align:center; color:var(--ink); min-height:2.9em; }
+  .ach { margin-top:.35em; text-align:center; color:var(--ink); }
   .ach b { display:block; font-size:.86em; font-weight:700; line-height:1.2; }
   .ach span { display:block; font-size:.7em; font-weight:600; line-height:1.2; opacity:.85; margin-top:.15em;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .stats { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,auto); grid-auto-flow:column; gap:.35em .6em; padding:.55em .6em 0; border-top:2px solid rgba(58,42,8,.3); margin-top:.5em; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,auto); grid-auto-flow:column; gap:.35em .6em; padding:.5em .6em 0; border-top:2px solid rgba(58,42,8,.3); margin-top:.35em; }
   .stat { display:flex; align-items:baseline; gap:.4em; font-size:1.3em; font-weight:700; white-space:nowrap; }
   .stat span { font-size:.6em; font-weight:400; letter-spacing:.5px; }
   .stat:nth-child(-n+3) { border-right:2px solid rgba(58,42,8,.35); }
@@ -231,11 +231,14 @@ const getMusicLink = async id => (await api(`players?select=music_track_link&id=
 let MAX = {};
 // Шкалы идут от 0: до абсолютного максимума (очки — 3, рейтинг и ценность — 100), а если его нет (голы, пасы, Г+П) — до максимума среди игроков сезона
 const MAX_KEYS = ["avg_goals_per_tour","avg_assists_per_tour","avg_goal_assists_per_tour"];
+const MAX_SELECT = MAX_KEYS.concat(["avg_dry_per_tour","is_goalkeeper"]).join(",");
 async function loadMax(year) {
   try {
     const yearQ = year == null || year === "" ? "" : `&year=eq.${encodeURIComponent(year)}`;
-    const rows = await api(`player_overall_stats?select=${MAX_KEYS.join(",")}${yearQ}`);
+    const rows = await api(`player_overall_stats?select=${MAX_SELECT}${yearQ}`);
     for (const k of MAX_KEYS) MAX[k] = Math.max(0, ...rows.map(r => Number(r[k]) || 0));
+    // у вратарей шкала «сухих матчей за тур» — до лучшего вратаря сезона
+    MAX.avg_dry_per_tour = Math.max(0, ...rows.filter(r => r.is_goalkeeper).map(r => Number(r.avg_dry_per_tour) || 0));
   } catch (e) {}
 }
 
@@ -244,10 +247,11 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 const TIPS = {
   points:      "1 место — 3 очка, 2 место — 2 очка, 3 место — 0 очков.",
   goalAssists: "Г+П — голы + передачи.",
+  dry:         "Сухой матч — матч, в котором вратарь не пропустил ни одного гола.",
   avg:         "Ср. — среднее за тур.",
   value:       "Ценность в сезоне — рейтинг с учётом посещения.",
   attendance:  "Посещение — доля сыгранных туров.",
-  rating:      "Рейтинг — показатель продуктивности (от 60 до 100). Считаем индекс: 60% — средние очки за тур от максимума 3, 40% — средние «гол+пас» за тур от лучшего показателя сезона. Рейтинг = 60 + 40 × (0.6 × P/3 + 0.4 × GA/GA_max)^0.75, где P — очки за тур, GA — гол+пас за тур, GA_max — лучший средний гол+пас в лиге за сезон. Степень 0.75 сглаживает шкалу, чтобы середняки не проваливались к 60."
+  rating:      "Рейтинг — показатель продуктивности (от 60 до 100). Считаем индекс: 60% — средние очки за тур от максимума 3, 40% — средние «гол+пас» за тур от лучшего показателя сезона. Рейтинг = 60 + 40 × (0.6 × P/3 + 0.4 × GA/GA_max)^0.75, где P — очки за тур, GA — гол+пас за тур, GA_max — лучший средний гол+пас в лиге за сезон. У вратарей вместо «гол+пас» главный показатель — сухие матчи за тур, а голы и пасы учитываются с меньшим весом."
 };
 
 function hint(key) {
@@ -324,8 +328,9 @@ function render(s, yearForLabel, ach) {
     card.append(box);
   }
 
+  const isGK = !!s.is_goalkeeper;
   const stats = el("div", "stats");
-  [["ГОЛЫ", s.goals], ["ПАСЫ", s.assists], ["Г+П", s.goal_assists],
+  [["ГОЛЫ", s.goals], ["ПАСЫ", s.assists], isGK ? ["СУХИЕ МАТЧИ", s.gk_dry_matches] : ["Г+П", s.goal_assists],
    ["ТУРЫ", s.played_tours], ["ОЧКИ", s.points], ["ПОСЕЩЕНИЕ", s.attendance_pct == null ? null : fmt(s.attendance_pct, 0) + "%"]]
     .forEach(([label, v]) => { const r = el("div", "stat", typeof v === "string" ? v : fmt(v)); r.append(el("span", null, label)); stats.append(r); });
   card.append(stats);
@@ -338,7 +343,8 @@ function render(s, yearForLabel, ach) {
     tile("Очки", s.avg_points_per_tour, 3, null, "points"),
     tile("Голы", s.avg_goals_per_tour, MAX.avg_goals_per_tour),
     tile("Пасы", s.avg_assists_per_tour, MAX.avg_assists_per_tour),
-    tile("Г+П",  s.avg_goal_assists_per_tour, MAX.avg_goal_assists_per_tour, null, "goalAssists"));
+    isGK ? tile("Сухие матчи", s.avg_dry_per_tour, MAX.avg_dry_per_tour, null, "dry")
+         : tile("Г+П",  s.avg_goal_assists_per_tour, MAX.avg_goal_assists_per_tour, null, "goalAssists"));
 
   const att = el("div", "panel"); att.append(el("div", "ptitle", "Оценка"));
   att.append(
@@ -350,7 +356,7 @@ function render(s, yearForLabel, ach) {
   g.append(
     totalCell("ГОЛЫ", s.goals),
     totalCell("ПАСЫ", s.assists),
-    totalCell("Г+П",  s.goal_assists, "goalAssists"),
+    isGK ? totalCell("СУХИЕ МАТЧИ", s.gk_dry_matches, "dry") : totalCell("Г+П",  s.goal_assists, "goalAssists"),
     totalCell("ТУРЫ", s.played_tours),
     totalCell("ОЧКИ", s.points, "points"),
     totalCell("ПОСЕЩЕНИЕ", s.attendance_pct == null ? null : fmt(s.attendance_pct, 0) + "%", "attendance"));
