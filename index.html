@@ -115,7 +115,7 @@
 
   /* На мобильных оба селекта — на всю ширину */
   @media (max-width:520px) {
-    #picker, #seasonPicker { width:100%; }
+    #picker, #seasonPicker, #dlAll { width:100%; }
   }
 
   #music, #trackLink { position:fixed; right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px));
@@ -124,6 +124,27 @@
   #music[hidden], #trackLink[hidden] { display:none; }
   #music.on { animation:pulse 1.6s infinite; }
   @keyframes pulse { 50% { box-shadow:0 0 0 10px rgba(246,231,161,.18), 0 6px 18px rgba(0,0,0,.45); } }
+  /* Кнопка «Скачать PDF» под карточкой */
+  .cardcol { display:flex; flex-direction:column; align-items:center; gap:16px; flex:none; }
+  .dl { font:700 16px 'Oswald','Arial Narrow',sans-serif; letter-spacing:1.5px; text-transform:uppercase;
+    padding:12px 28px; border:0; border-radius:27px; cursor:pointer; color:var(--ink);
+    background:linear-gradient(135deg,var(--gold1),var(--gold3)); box-shadow:0 6px 18px rgba(0,0,0,.45); }
+  .dl:hover { filter:brightness(1.06); }
+  .dl:disabled { opacity:.7; cursor:progress; }
+  #dlAll { padding:9px 18px; font-size:14px; }
+
+  /* Невидимый лист A4 (794×1123 px) — с него делается PDF */
+  .pdf-holder { position:fixed; left:-10000px; top:0; width:794px; height:1123px; overflow:hidden; pointer-events:none; }
+  .pdf-sheet {
+    width:794px; height:1123px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:30px;
+    overflow:hidden; color:#fff; font-family:'Oswald','Arial Narrow',Impact,sans-serif;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.14) 0 2px, transparent 2px 9px),
+      radial-gradient(circle at 50% 18%, var(--green1), var(--green2) 55%, var(--green3) 100%);
+  }
+  .pdf-sheet .league-title { font-size:30px; }
+  .pdf-sheet .card { font-size:27px; }
   .err { color:#ffb4b4; max-width:420px; text-align:center; font-family:Arial,sans-serif; }
 </style>
 </head>
@@ -132,6 +153,7 @@
   <div class="controls">
     <select id="picker" aria-label="Игрок"></select>
     <select id="seasonPicker" aria-label="Сезон"></select>
+    <button id="dlAll" class="dl" type="button">⬇ Все карточки сезона (ZIP)</button>
   </div>
   <div class="wrap" id="root"></div>
   <button id="music" hidden aria-label="Музыка">♪</button>
@@ -295,11 +317,144 @@ function totalCell(labelText, value, key) {
   d.append(s); return d;
 }
 
-function render(s, yearForLabel, ach) {
-  const root = document.getElementById("root");
-  root.replaceChildren();
-  if (!s) { root.append(el("p", "err", "Нет данных по этому игроку за выбранный сезон")); return; }
+// ====== СКАЧАТЬ PDF ======
+const LIB_HTML2IMG = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";
+const LIB_JSPDF    = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+const LIB_JSZIP    = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+const loaded = {};
+function loadScript(src) {
+  return loaded[src] || (loaded[src] = new Promise((ok, fail) => {
+    const s = document.createElement("script"); s.src = src; s.onload = ok;
+    s.onerror = () => { delete loaded[src]; fail(new Error("Не удалось загрузить " + src)); };
+    document.head.append(s);
+  }));
+}
 
+const blobToDataURL = b => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(b); });
+async function urlToDataURL(u) {
+  const r = await fetch(u, { mode: "cors", cache: "reload" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return blobToDataURL(await r.blob());
+}
+
+// Шрифт Oswald (кириллица + латиница) вшиваем в картинку, иначе в PDF будет другой шрифт
+let fontCssCache = null;
+async function fontEmbedCss() {
+  if (fontCssCache != null) return fontCssCache;
+  try {
+    const href = [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.href).find(h => h.includes("fonts.googleapis.com"));
+    if (!href) return (fontCssCache = "");
+    const css = await (await fetch(href)).text();
+    const blocks = css.split("/* ").slice(1).filter(b => /^(cyrillic|latin) \*\//.test(b)).map(b => "/* " + b);
+    let out = blocks.join("\n");
+    for (const u of new Set([...out.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]))) {
+      out = out.split(u).join(await urlToDataURL(u));
+    }
+    return (fontCssCache = out);
+  } catch (e) { return ""; }   // без шрифта PDF всё равно сделается, но с запасным шрифтом
+}
+
+// Фото игрока → data:URL, иначе браузер может не отдать его при «фотографировании» карточки
+async function inlineImages(root) {
+  for (const img of root.querySelectorAll("img")) {
+    try { img.src = await urlToDataURL(img.currentSrc || img.src); }
+    catch (e) { img.replaceWith(el("div", "ph", "👤")); }
+  }
+}
+
+// Карточка → страница A4 → объект jsPDF
+async function cardToPdf(card) {
+  await Promise.all([loadScript(LIB_HTML2IMG), loadScript(LIB_JSPDF)]);
+  const fontCSS = await fontEmbedCss();
+
+  const holder = el("div", "pdf-holder");
+  try {
+    const sheet = el("div", "pdf-sheet");
+    const clone = card.cloneNode(true);
+    await inlineImages(clone);
+    sheet.append(el("h1", "league-title", "Лига Пивных Животов"), clone);
+    holder.append(sheet); document.body.append(holder);
+
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const box = clone.querySelector(".namebox"), nm = clone.querySelector(".nm");
+    if (box && nm) fitName(box, nm);
+
+    const opts = { pixelRatio: 3, quality: 0.95, width: 794, height: 1123, fontEmbedCSS: fontCSS || undefined };
+    // Safari с первого раза часто рисует пустые картинки — делаем «прогревочный» проход
+    if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await htmlToImage.toJpeg(sheet, opts);
+    const dataUrl = await htmlToImage.toJpeg(sheet, opts);
+
+    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    pdf.addImage(dataUrl, "JPEG", 0, 0, 210, 297);
+    return pdf;
+  } finally { holder.remove(); }
+}
+
+const safeName = s => String(s).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim() || "card";
+
+async function downloadPdf(card, playerName, season, btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Готовлю PDF…";
+  try {
+    const pdf = await cardToPdf(card);
+    pdf.save(safeName([playerName, season].filter(Boolean).join(" — ")) + ".pdf");
+  } catch (e) {
+    console.error(e);
+    alert("Не получилось создать PDF: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+// Все карточки выбранного сезона → один ZIP с отдельным PDF на каждого игрока
+let zipBusy = false;
+async function downloadAllPdf(btn) {
+  if (zipBusy) return;
+  zipBusy = true;
+  const year = seasonPicker.value;
+  const ids = [...picker.options].map(o => o.value);
+  const label = btn.textContent;
+  btn.disabled = true;
+  const failed = [];
+  try {
+    await loadScript(LIB_JSZIP);
+    const zip = new JSZip(), used = new Set();
+    let added = 0;
+    for (let i = 0; i < ids.length; i++) {
+      btn.textContent = `Готовлю ${i + 1} из ${ids.length}…`;
+      let name = ids[i];
+      try {
+        const [s, ach] = await Promise.all([getStats(ids[i], year), getAchievement(ids[i], year)]);
+        if (!s) { failed.push(picker.options[i].text.split(" — ")[0] + " (нет данных)"); continue; }
+        name = s.player_name;
+        const { card } = buildCard(s, year, ach);
+        const pdf = await cardToPdf(card);
+        let fname = safeName(s.player_name), n = 2;
+        while (used.has(fname.toLowerCase())) fname = safeName(s.player_name) + " (" + n++ + ")";
+        used.add(fname.toLowerCase());
+        zip.file(fname + ".pdf", pdf.output("arraybuffer"));
+        added++;
+      } catch (e) { console.error(e); failed.push(name); }
+    }
+    if (!added) throw new Error("не удалось собрать ни одной карточки");
+    btn.textContent = "Упаковываю архив…";
+    const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = safeName("Карточки " + (year || "")) + ".zip";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (failed.length) alert("В архив не попали: " + failed.join(", "));
+  } catch (e) {
+    console.error(e);
+    alert("Не получилось собрать архив: " + e.message);
+  } finally {
+    zipBusy = false; btn.disabled = false; btn.textContent = label;
+  }
+}
+
+// Строит DOM карточки игрока (без вставки на страницу)
+function buildCard(s, yearForLabel, ach) {
   const card = el("div", "card"), top = el("div", "top"), left = el("div", "left");
   left.append(el("div", "rating", fmt(s.rating, 1)), el("div", "rl", "РЕЙТИНГ"));
   const prod = el("div", "prod2");
@@ -334,6 +489,16 @@ function render(s, yearForLabel, ach) {
    ["ТУРЫ", s.played_tours], ["ОЧКИ", s.points], ["ПОСЕЩЕНИЕ", s.attendance_pct == null ? null : fmt(s.attendance_pct, 0) + "%"]]
     .forEach(([label, v]) => { const r = el("div", "stat", typeof v === "string" ? v : fmt(v)); r.append(el("span", null, label)); stats.append(r); });
   card.append(stats);
+  return { card, box, nm, season };
+}
+
+function render(s, yearForLabel, ach) {
+  const root = document.getElementById("root");
+  root.replaceChildren();
+  if (!s) { root.append(el("p", "err", "Нет данных по этому игроку за выбранный сезон")); return; }
+
+  const { card, box, nm, season } = buildCard(s, yearForLabel, ach);
+  const isGK = !!s.is_goalkeeper;
 
   const side = el("div", "side");
 
@@ -364,7 +529,12 @@ function render(s, yearForLabel, ach) {
 
   side.append(avg, att, tot);
 
-  root.append(card, side);
+  const cardCol = el("div", "cardcol");
+  const dl = el("button", "dl", "⬇ Скачать PDF"); dl.type = "button";
+  dl.addEventListener("click", () => downloadPdf(card, s.player_name, season, dl));
+  cardCol.append(card, dl);
+
+  root.append(cardCol, side);
   fitName(box, nm);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitName(box, nm));
 }
@@ -462,6 +632,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
     if (qid && [...picker.options].some(o => o.value === qid)) picker.value = qid;
 
+    document.getElementById("dlAll").onclick = e => downloadAllPdf(e.currentTarget);
     picker.onchange = show;
     seasonPicker.onchange = async () => {
       await Promise.all([rebuildPlayerList(seasonPicker.value), loadMax(seasonPicker.value)]);
