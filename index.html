@@ -133,17 +133,16 @@
   .dl:disabled { opacity:.7; cursor:progress; }
   #dlAll { padding:9px 18px; font-size:14px; }
 
-  /* Невидимый лист A4 (794×1123 px) — с него делается PDF */
+  /* Невидимый лист A4 (794×1123 px) — с него делается PDF: только карточка на тёмно-зелёном фоне */
   .pdf-holder { position:fixed; left:-10000px; top:0; width:794px; height:1123px; overflow:hidden; pointer-events:none; }
   .pdf-sheet {
-    width:794px; height:1123px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:30px;
+    width:794px; height:1123px; display:flex; flex-direction:column; align-items:center; justify-content:center;
     overflow:hidden; color:#fff; font-family:'Oswald','Arial Narrow',Impact,sans-serif;
     background:
       repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px),
       repeating-linear-gradient(-45deg, rgba(0,0,0,.14) 0 2px, transparent 2px 9px),
-      radial-gradient(circle at 50% 18%, var(--green1), var(--green2) 55%, var(--green3) 100%);
+      radial-gradient(circle at 50% 50%, var(--green1), var(--green2) 55%, var(--green3) 100%);
   }
-  .pdf-sheet .league-title { font-size:30px; }
   .pdf-sheet .card { font-size:27px; }
   .err { color:#ffb4b4; max-width:420px; text-align:center; font-family:Arial,sans-serif; }
 </style>
@@ -362,7 +361,7 @@ async function inlineImages(root) {
   }
 }
 
-// Карточка → страница A4 → объект jsPDF
+// Карточка → страница A4 (только карточка на тёмно-зелёном фоне) → объект jsPDF
 async function cardToPdf(card) {
   await Promise.all([loadScript(LIB_HTML2IMG), loadScript(LIB_JSPDF)]);
   const fontCSS = await fontEmbedCss();
@@ -372,7 +371,7 @@ async function cardToPdf(card) {
     const sheet = el("div", "pdf-sheet");
     const clone = card.cloneNode(true);
     await inlineImages(clone);
-    sheet.append(el("h1", "league-title", "Лига Пивных Животов"), clone);
+    sheet.append(clone);
     holder.append(sheet); document.body.append(holder);
 
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
