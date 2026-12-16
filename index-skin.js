@@ -21,13 +21,19 @@ document.addEventListener('click',function(e){var h=e.target.closest&&e.target.c
 
 var SB='https://jndrxhmlgamzlqcfpqun.supabase.co',KEY='sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO';
 var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+var SKIP=/лошадк|dark_horse/i;
 function q(p){return fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-function playerId(){
+function who(){
 var p=document.getElementById('picker');if(!p)return Promise.resolve(null);
-if(UUID.test(p.value))return Promise.resolve(p.value);
-var o=p.options[p.selectedIndex],n=o?o.textContent.trim():'';if(!n)return Promise.resolve(null);
-return q('players?select=id,name').then(function(a){var f=a.filter(function(x){return x.name.trim()===n})[0]||a.filter(function(x){return n.indexOf(x.name.trim())===0})[0];return f?f.id:null})}
+if(UUID.test(p.value))return q('players?select=id,name&id=eq.'+p.value).then(function(a){return a[0]||null});
+var o=p.options[p.selectedIndex],n=o?o.textContent.trim():'';return Promise.resolve(n?{name:n}:null)}
+function load(pl,y){
+var nm=pl.name.trim();
+return q('player_achievement_candidates?select=*&player_name=ilike.'+encodeURIComponent('*'+nm+'*')).then(function(a){
+return a.filter(function(r){return String(r.player_name||'').trim()===nm&&(r.year==null||String(r.year)===String(y))})}).catch(function(e){
+if(!pl.id)throw e;
+return q('achievements?select=achievement,code&player_id=eq.'+pl.id+'&year=eq.'+encodeURIComponent(y))})}
 function rank(t){return t.indexOf('\ud83e\udd47')===0?0:t.indexOf('\ud83e\udd48')===0?1:t.indexOf('\ud83e\udd49')===0?2:3}
 function fill(body,list){
 body.replaceChildren();
@@ -44,12 +50,15 @@ var ys=document.getElementById('seasonPicker'),y=ys?ys.value:'';
 if(!y)return;
 var pn=mk('div','panel achp'),body=mk('div','achl'),ttl=mk('div','ptitle','Достижения сезона');
 body.append(mk('p','achnone','Загрузка\u2026'));pn.append(ttl,body);
-side.insertBefore(pn,side.lastElementChild);side.classList.add('has-ach');
-playerId().then(function(id){
-if(!id)throw new Error('no id');
-return q('achievements?select=achievement,code,created_at&player_id=eq.'+id+'&year=eq.'+encodeURIComponent(y)+'&order=created_at')}).then(function(a){
+side.insertBefore(pn,side.lastElementChild);
+who().then(function(pl){
+if(!pl)throw new Error('no player');
+return load(pl,y)}).then(function(a){
 if(!pn.isConnected)return;
-var list=a.filter(function(x){return x.achievement&&x.code!=='hero_match'&&String(x.achievement).indexOf('\u0413\u0435\u0440\u043e\u0439 \u043c\u0430\u0442\u0447\u0430')<0});
+var seen={},list=a.filter(function(x){
+if(!x.achievement)return false;
+if(SKIP.test(String(x.achievement)+' '+(x.code||'')+' '+(x.metric_code||'')))return false;
+if(seen[x.achievement])return false;seen[x.achievement]=1;return true});
 list=list.map(function(x,i){return{a:x,i:i}}).sort(function(p,r){return rank(p.a.achievement)-rank(r.a.achievement)||p.i-r.i}).map(function(x){return x.a});
 fill(body,list)}).catch(function(){if(pn.isConnected)fill(body,[])})}
 function start(){
