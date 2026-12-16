@@ -450,7 +450,6 @@
     .scoring-breakdown { font-size: clamp(15px, 1.5vw, 21px); }
     .scoring-breakdown h3 { font-size: clamp(22px, 2vw, 30px); }
     .scoring-rating { margin-top: 10px; }
-    .scoring-rating p + p { margin-top: 4px; }
     .scoring-rating strong { color: var(--gold-light); }
     .scoring-result { border-color: var(--gold-dark); }
     .scoring-slide.active .scoring-step {
@@ -712,9 +711,6 @@
       }
       const { player, best } = example;
       const number = value => esc(formatNumber(value, 2));
-      const whole = value => esc(formatNumber(value));
-      const pointsShare = 60 * Math.min(1, player.points / player.played_tours / 3);
-      const goalsShare = best > 0 ? 40 * player.goal_assists / player.played_tours / best : 0;
       slide.innerHTML = `
         <div class="scoring-guide">
           <header>
@@ -747,8 +743,7 @@
               </div>
             </div>
             <div class="scoring-rating scoring-step" style="--step:4">
-              <p>${number(player.avg_points_per_tour)} из 3 дают примерно <strong>${whole(pointsShare)} из 60</strong>. ${number(player.avg_goal_assists_per_tour)} из ${number(best)} дают примерно <strong>${whole(goalsShare)} из 40</strong>.</p>
-              <p>Складываем — около ${whole(pointsShare + goalsShare)} из 100. Система переводит эту оценку на шкалу рейтинга. У Жени получается <strong>${number(player.rating)} из 100</strong>.</p>
+              <p>Эти две части дают Жене рейтинг <strong>${number(player.rating)} из 100</strong>.</p>
             </div>
           </section>
           <section class="scoring-panel scoring-result scoring-step" style="--step:5">
