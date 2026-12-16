@@ -50,14 +50,20 @@ var parts=String(a.achievement).split(' \u2014 '),row=mk('div','ach1');
 row.append(mk('b',null,parts[0]));
 if(parts.length>1)row.append(mk('span',null,parts.slice(1).join(' \u2014 ')));
 body.append(row)})}
+function ttl(p){var t=p.querySelector('.ptitle');return t?t.textContent.trim().toLowerCase():''}
 function mount(){
 var root=document.getElementById('root'),side=root&&root.querySelector('.side');
 if(!side||side.querySelector('.achp'))return;
 var ys=document.getElementById('seasonPicker'),y=ys?ys.value:'';
 if(!y)return;
-var pn=mk('div','panel achp'),body=mk('div','achl'),ttl=mk('div','ptitle','Достижения сезона');
-body.append(mk('p','achnone','Загрузка\u2026'));pn.append(ttl,body);
-side.insertBefore(pn,side.lastElementChild);
+var ps=[].slice.call(side.children),score,avg,tot;
+ps.forEach(function(p){var t=ttl(p);if(t.indexOf('оценка')===0)score=p;else if(t.indexOf('в среднем')===0)avg=p;else if(t.indexOf('всего')===0)tot=p});
+var pn=mk('div','panel achp'),body=mk('div','achl'),h=mk('div','ptitle','Достижения сезона');
+body.append(mk('p','achnone','Загрузка\u2026'));pn.append(h,body);
+var L=mk('div','lcol'),R=mk('div','rcol');
+[score,avg,tot].forEach(function(p){if(p)L.append(p)});
+ps.forEach(function(p){if(!p.parentNode||p.parentNode===side){if(p!==score&&p!==avg&&p!==tot)L.append(p)}});
+R.append(pn);side.append(L,R);side.classList.add('lay');
 who().then(function(pl){
 if(!pl)throw new Error('no player');
 return load(pl,y)}).then(function(a){
