@@ -629,7 +629,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
     seasons.forEach(y => { const o = el("option", null, y); o.value = y; seasonPicker.append(o); });
 
     const qs = new URLSearchParams(location.search);
-    const qid = qs.get("id"), qyear = qs.get("year");
+    const qid = qs.get("id"), qyear = qs.get("year") || qs.get("season");
     if (qyear && seasons.includes(qyear)) seasonPicker.value = qyear;
     const currentYear = seasonPicker.value || seasons[0] || "";
 
@@ -647,5 +647,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
   } catch (e) { document.getElementById("root").append(el("p", "err", e.message)); }
 })();
 </script>
+<script src="index-skin.js"></script>
 </body>
 </html>
