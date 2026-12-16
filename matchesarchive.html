@@ -45,6 +45,13 @@ h1{margin:0 0 6px;font:800 clamp(34px,10vw,52px)/1 var(--serif);text-transform:u
 .avg{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--mute);font-size:11.5px;line-height:1.2}
 .avg b{flex:none;color:var(--gold2);font:800 20px var(--serif)}
 .avg.pw{margin-top:4px;padding-top:0;border-top:0}
+.stw{overflow-x:auto}
+.stbl{width:100%;border-collapse:collapse;text-align:center}
+.stbl th{padding:8px 3px;background:rgba(244,210,138,.2);color:var(--gold2);font:600 11.5px var(--sans);border:1px solid rgba(244,210,138,.28)}
+.stbl td{padding:10px 3px;border:1px solid rgba(255,255,255,.12);font:600 15px var(--sans);font-variant-numeric:tabular-nums}
+.stbl td.pl{background:rgba(244,210,138,.16);color:var(--gold2);font:800 18px var(--serif)}
+.stbl td.tn{font:700 14px var(--sans);color:var(--c)}
+.stbl td.pt{color:var(--gold2);font:800 17px var(--serif)}
 .msg{color:var(--mute);padding:8px 6px}
 .hint{font-size:12px;color:var(--mute);margin:10px 4px 0}
 </style>
@@ -113,7 +120,19 @@ if(ids.length){var av=el('div','avg');av.append(el('span',null,'Ср. рейти
 var pw=el('div','avg pw');pw.append(el('span',null,'Сила команды'),el('b',null,n?f0(sum):'—'));col.append(pw)}
 grid.append(col)});
 pane.append(any?grid:el('p','msg','Составы не внесены'))}
-function renderTour(body,t,sqm,ms,gs,rat){
+function fillTable(pane,st){
+if(!st.length){pane.append(el('p','msg','Таблица появится после первых матчей'));return}
+var w=el('div','stw'),tb=el('table','stbl'),hd=el('thead'),hr=el('tr');
+['Место','Команда','W','D','L','Голы','Разница','Очки'].forEach(function(x){hr.append(el('th',null,x))});
+hd.append(hr);tb.append(hd);
+var bd=el('tbody');
+st.forEach(function(s){
+var tr=el('tr'),tn=el('td','tn',s.team_name);tn.style.setProperty('--c',s.team_color||'#ccc');
+tr.append(el('td','pl',String(s.place)),tn,el('td',null,String(s.wins)),el('td',null,String(s.draws)),el('td',null,String(s.losses)),el('td',null,s.goals_for+'-'+s.goals_against),el('td',null,String(s.goal_diff)),el('td','pt',String(s.points)));
+bd.append(tr)});
+tb.append(bd);w.append(tb);pane.append(w);
+pane.append(el('div','hint','Победа — 3 очка, ничья — 1. При равенстве очков: личные встречи, затем разница забитых и пропущенных.'))}
+function renderTour(body,t,sqm,ms,gs,rat,st){
 body.replaceChildren();
 var tabs=el('div','tabs'),panes={};
 var defs=[['sq','Составы'],['m','Матчи'],['tb','Таблица тура'],['v','Голосование']];
@@ -123,15 +142,16 @@ b.onclick=function(){defs.forEach(function(x){panes[x[0]].hidden=x[0]!==d[0]});A
 tabs.append(b)});
 body.append(tabs,panes.sq,panes.m,panes.tb,panes.v);
 fillSquads(panes.sq,sqm,rat);fillMatches(panes.m,sqm,ms,gs);
-panes.tb.append(el('p','msg','Пока пусто'));panes.v.append(el('p','msg','Пока пусто'));
+fillTable(panes.tb,st);panes.v.append(el('p','msg','Пока пусто'));
 tabs.children[0].click()}
 function loadTour(t,body){
 body.replaceChildren(el('p','msg','Загрузка…'));
-return Promise.all([get('tour_squads?tour_id=eq.'+t.id+'&select=player_id,team_id'),get('matches?tour_id=eq.'+t.id+'&select=*&order=created_at'),get('player_overall_stats?select=player_id,rating&year=eq.'+encodeURIComponent(t.tour_year)).catch(function(){return []})]).then(function(r){
+return Promise.all([get('tour_squads?tour_id=eq.'+t.id+'&select=player_id,team_id'),get('matches?tour_id=eq.'+t.id+'&select=*&order=created_at'),get('player_overall_stats?select=player_id,rating&year=eq.'+encodeURIComponent(t.tour_year)).catch(function(){return []}),get('tour_standings?tour_id=eq.'+t.id+'&select=*&order=place').catch(function(){return []})]).then(function(r){
 var sqm={};r[0].forEach(function(x){sqm[x.player_id]=x.team_id});var ms=r[1];
 var acc={};r[2].forEach(function(x){if(x.rating==null||!x.player_id)return;var a=acc[x.player_id]||(acc[x.player_id]={s:0,n:0});a.s+=Number(x.rating);a.n++});
 var rat={};Object.keys(acc).forEach(function(k){rat[k]=acc[k].s/acc[k].n});
-return (ms.length?get('goals?match_id=in.('+ms.map(function(m){return m.id}).join(',')+')&select=*&order=created_at'):Promise.resolve([])).then(function(gs){renderTour(body,t,sqm,ms,gs,rat)})
+var st=r[3];
+return (ms.length?get('goals?match_id=in.('+ms.map(function(m){return m.id}).join(',')+')&select=*&order=created_at'):Promise.resolve([])).then(function(gs){renderTour(body,t,sqm,ms,gs,rat,st)})
 }).catch(function(e){body.replaceChildren(el('p','msg',e.message))})}
 function showSeason(){
 var list=$('list');list.replaceChildren();setBack();
