@@ -452,7 +452,8 @@
     .scoring-rating { margin-top: 10px; }
     .scoring-rating strong { color: var(--gold-light); }
     .scoring-result { border-color: var(--gold-dark); }
-    .scoring-result .scoring-note { margin-top: 8px; }
+    .scoring-result .scoring-sentence { font-size: clamp(14px, 1.55vw, 23px); }
+    .scoring-result .scoring-sentence strong { color: var(--gold-light); }
     .scoring-slide.active .scoring-step {
       animation: scoring-reveal .42s ease-out both;
       animation-delay: calc(var(--step) * .65s);
@@ -713,8 +714,6 @@
       const { player, best } = example;
       const number = value => esc(formatNumber(value, 2));
       const attendance = Math.round(player.played_tours / totalTours * 100);
-      const directMultiplier = attendance / 100;
-      const valueMultiplier = player.productivity_value / player.rating;
       slide.innerHTML = `
         <div class="scoring-guide">
           <header>
@@ -752,14 +751,7 @@
           </section>
           <section class="scoring-panel scoring-result scoring-step" style="--step:5">
             <h3>3. Смотрим вклад за весь сезон</h3>
-            <p class="scoring-flow">
-              <span>Рейтинг <strong>${number(player.rating)}</strong></span>
-              <span>с учётом <strong>${number(player.played_tours)} из ${number(totalTours)}</strong> туров</span><span>→</span>
-              <span>посещение <strong>${number(attendance)}%</strong>,</span>
-              <span>получается ценность <strong>${number(player.productivity_value)}</strong></span>
-            </p>
-            <p class="scoring-note">Если умножить напрямую, ${number(player.rating)} × ${number(directMultiplier)} = ${number(player.rating * directMultiplier)}.</p>
-            <p class="scoring-note">В расчёте ценности используется коэффициент около ${number(valueMultiplier)}. ${number(player.rating)} × ${number(valueMultiplier)} ≈ <strong>${number(player.productivity_value)}</strong>.</p>
+            <p class="scoring-sentence">Рейтинг <strong>${number(player.rating)}</strong> с учётом <strong>${number(player.played_tours)} из ${number(totalTours)}</strong> туров (посещение <strong>${number(attendance)}%</strong>) даёт ценность <strong>${number(player.productivity_value)}</strong>.</p>
           </section>
           <section class="scoring-panel scoring-step" style="--step:6">
             <h3>4. Как считаем рейтинг вратарей</h3>
