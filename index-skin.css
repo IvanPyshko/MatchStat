@@ -28,11 +28,15 @@ body{background:transparent!important}
 .hint .tip{background:rgba(10,24,17,.92)!important;border:1px solid rgba(244,210,138,.3)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .hint .tip::after{border-top-color:rgba(10,24,17,.92)!important}
 .panel:has(.hint:hover),.panel:has(.hint.open),.cardcol:has(.hint:hover),.cardcol:has(.hint.open){position:relative;z-index:50}
+.totals{gap:6px!important}
+.totals>div{min-width:0}
+.totals span{gap:3px!important;white-space:nowrap;font-size:clamp(9px,.82vw,11px)!important;letter-spacing:0}
+.totals .hint>button{width:14px;height:14px;font-size:10px}
 .loading{color:rgba(244,239,227,.7)!important}
 .cardcol,.panel{opacity:0;animation:skinIn .8s cubic-bezier(.2,.7,.2,1) forwards}
 .panel:nth-child(1){animation-delay:.12s}.panel:nth-child(2){animation-delay:.22s}.panel:nth-child(3){animation-delay:.32s}.panel:nth-child(4){animation-delay:.42s}
 @keyframes skinIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.side.lay{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+.side.lay{grid-template-columns:minmax(0,1.1fr) minmax(0,1.15fr);align-items:start}
 .lcol,.rcol{display:flex;flex-direction:column;gap:12px;min-width:0}
 .panel.achp{display:flex;flex-direction:column}
 .achl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
