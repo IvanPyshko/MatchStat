@@ -272,6 +272,19 @@
       gap: clamp(10px, 1.35vw, 18px);
       max-width: 1180px;
     }
+    .ranking-grid.ranking-grid--top-ten {
+      grid-template-columns: repeat(5, minmax(132px, 1fr));
+      max-width: 1440px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .ranking-grid--top-ten .player-card {
+      min-height: clamp(148px, 24vh, 238px);
+    }
+    .ranking-grid--top-ten .player-info {
+      width: calc(100% - 24px);
+      left: 12px;
+    }
     .player-card {
       position: relative;
       min-height: clamp(190px, 26vh, 255px);
@@ -573,6 +586,8 @@
     function metricSlide(metric) {
       const slide = document.createElement("section");
       slide.className = "slide";
+      const isSeasonValue = metric.metric_code === "productivity_value";
+      const rankingAttrs = isSeasonValue ? ' tabindex="0" role="region" aria-label="Карточки самых ценных игроков"' : "";
       slide.innerHTML = `
         <div>
           <div class="metric-head">
@@ -582,7 +597,7 @@
             </div>
           </div>
           ${metric.players.length ? `
-            <div class="ranking-grid">
+            <div class="ranking-grid${isSeasonValue ? " ranking-grid--top-ten" : ""}"${rankingAttrs}>
               ${metric.players.map((player, index) => playerCard(player, index, metric.metric_format)).join("")}
             </div>` : '<p class="hero-subtitle">За сезон нет подходящих результатов.</p>'}
         </div>`;
@@ -644,6 +659,7 @@
       slidePicker.onchange = () => goTo(Number(slidePicker.value));
       document.onkeydown = event => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest("select, input, button, label")) return;
+        if (["ArrowLeft", "ArrowRight"].includes(event.key) && event.target.closest(".ranking-grid--top-ten")) return;
         const delta = ["ArrowDown", "ArrowRight", "PageDown", " "].includes(event.key) ? 1
           : ["ArrowUp", "ArrowLeft", "PageUp"].includes(event.key) ? -1 : 0;
         if (!delta) return;
