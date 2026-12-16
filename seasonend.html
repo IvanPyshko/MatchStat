@@ -462,6 +462,10 @@
     const SUPABASE_KEY = "sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO";
     const PHOTO_ROOT = SUPABASE_URL + "/storage/v1/object/public/player-photos/";
     const headers = { apikey: SUPABASE_KEY };
+    const tourWins2026 = new Map([
+      ["ad9fd920-2bc5-4c0a-a5a1-75461f8358b6", { value: 16 }],
+      ["31b0574b-81b5-4a29-8511-3e7f8b8d9beb", { value: 15, player_name: "Данил Брандес" }]
+    ]);
     const params = new URLSearchParams(location.search);
     const years = document.getElementById("seasonPicker");
     const slidePicker = document.getElementById("slidePicker");
@@ -625,7 +629,7 @@
       const rows = await loadAll("season_end_rankings", {
         select: "metric_code,metric_name,metric_format,player_id,player_name,value,place,display_order",
         year: "eq." + year,
-        order: "metric_code.asc,display_order.asc"
+        order: "metric_weight.desc.nullslast,metric_code.asc,display_order.asc"
       });
       const metrics = new Map();
       for (const row of rows) {
@@ -641,12 +645,22 @@
           metrics.get(row.metric_code).players.push({ ...row, photo_url: photos.get(row.player_id) });
         }
       }
-      const featured = ["goals", "assists", "ga", "points", "attendance_pct"];
-      return [
-        ...featured.map(code => metrics.get(code)).filter(Boolean),
-        ...[...metrics.values()].filter(metric => !featured.includes(metric.metric_code))
-          .sort((a, b) => a.metric_name.localeCompare(b.metric_name, "ru"))
-      ];
+      const tourWins = metrics.get("tour_wins");
+      if (year === "2026" && tourWins) {
+        // These corrections belong only to the presentation for this season.
+        tourWins.players = tourWins.players
+          .map(player => ({ ...player, ...tourWins2026.get(player.player_id) }))
+          .sort((a, b) => Number(b.value) - Number(a.value) || a.display_order - b.display_order);
+        let place = 0;
+        let previousValue = null;
+        for (const player of tourWins.players) {
+          const value = Number(player.value);
+          if (value !== previousValue) place++;
+          player.place = place;
+          previousValue = value;
+        }
+      }
+      return [...metrics.values()];
     }
 
     async function initialize() {
