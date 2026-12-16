@@ -751,10 +751,6 @@
               <p>Складываем — около ${whole(pointsShare + goalsShare)} из 100. Система переводит эту оценку на шкалу рейтинга. У Жени получается <strong>${number(player.rating)} из 100</strong>.</p>
             </div>
           </section>
-          <section class="scoring-panel scoring-step" style="--step:6">
-            <h3>4. Как считаем рейтинг вратарей</h3>
-            <p>Вместо «гол + пас» берём среднее число сухих матчей за тур. Голы и передачи тоже учитываются, но с меньшим весом.</p>
-          </section>
           <section class="scoring-panel scoring-result scoring-step" style="--step:5">
             <h3>3. Смотрим вклад за весь сезон</h3>
             <p class="scoring-flow">
@@ -762,6 +758,10 @@
               <span>с учётом <strong>${number(player.played_tours)} из ${number(totalTours)}</strong> туров</span><span>→</span>
               <span>ценность <strong>${number(player.productivity_value)}</strong></span>
             </p>
+          </section>
+          <section class="scoring-panel scoring-step" style="--step:6">
+            <h3>4. Как считаем рейтинг вратарей</h3>
+            <p>Вместо «гол + пас» берём среднее число сухих матчей за тур. Голы и передачи тоже учитываются, но с меньшим весом.</p>
           </section>
         </div>`;
       return slide;
