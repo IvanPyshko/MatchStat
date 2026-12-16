@@ -390,6 +390,27 @@
       height: clamp(98px, 18vh, 142px);
       border-radius: clamp(8px, 1.1vw, 15px);
     }
+    .value-grid .player-card::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      background: linear-gradient(to top, #061d16f2, #061d16bf 24%, transparent 68%);
+      pointer-events: none;
+    }
+    .value-grid .photo {
+      right: -4%;
+      bottom: -10%;
+      width: 78%;
+      height: 112%;
+      opacity: 1;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .value-grid .photo img {
+      height: 100%;
+      object-position: right bottom;
+    }
     .value-grid .rank {
       top: 6px;
       left: 6px;
