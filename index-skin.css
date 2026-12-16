@@ -27,6 +27,7 @@ body{background:transparent!important}
 #music,#trackLink{border-radius:999px!important;border:1px solid rgba(244,210,138,.5)!important;background:rgba(10,24,17,.6)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f7dda1!important}
 .hint .tip{background:rgba(10,24,17,.92)!important;border:1px solid rgba(244,210,138,.3)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .hint .tip::after{border-top-color:rgba(10,24,17,.92)!important}
+.panel:has(.hint:hover),.panel:has(.hint.open),.cardcol:has(.hint:hover),.cardcol:has(.hint.open){position:relative;z-index:50}
 .loading{color:rgba(244,239,227,.7)!important}
 .cardcol,.panel{opacity:0;animation:skinIn .8s cubic-bezier(.2,.7,.2,1) forwards}
 .panel:nth-child(1){animation-delay:.12s}.panel:nth-child(2){animation-delay:.22s}.panel:nth-child(3){animation-delay:.32s}.panel:nth-child(4){animation-delay:.42s}
