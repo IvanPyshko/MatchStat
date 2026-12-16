@@ -109,8 +109,7 @@ var card=el('div','card rv'),head=el('button','th'),body=el('div','tb'),loaded=f
 head.style.setProperty('--i',i);
 head.append(el('b',null,'Тур '+t.tour_number),el('span',null,fmt(t.played_on)));
 function toggle(){card.classList.toggle('open');if(card.classList.contains('open')&&!loaded){loaded=true;loadTour(t,body)}}
-head.onclick=toggle;card.append(head,body);list.append(card);
-if(i===0)toggle()})}
+head.onclick=toggle;card.append(head,body);list.append(card)})}
 function showChips(){
 var box=$('chips');box.replaceChildren();
 var ys=[];D.tours.forEach(function(t){if(ys.indexOf(t.tour_year)<0)ys.push(t.tour_year)});
