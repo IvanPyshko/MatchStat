@@ -115,7 +115,7 @@
 
   /* На мобильных оба селекта — на всю ширину */
   @media (max-width:520px) {
-    #picker, #seasonPicker, #dlAll { width:100%; }
+    #picker, #seasonPicker { width:100%; }
   }
 
   #music, #trackLink { position:fixed; right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px));
@@ -131,7 +131,6 @@
     background:linear-gradient(135deg,var(--gold1),var(--gold3)); box-shadow:0 6px 18px rgba(0,0,0,.45); }
   .dl:hover { filter:brightness(1.06); }
   .dl:disabled { opacity:.7; cursor:progress; }
-  #dlAll { padding:9px 18px; font-size:14px; }
 
   /* Невидимый лист A4 (794×1123 px) — с него делается PDF: только карточка на тёмно-зелёном фоне */
   .pdf-holder { position:fixed; left:-10000px; top:0; width:794px; height:1123px; overflow:hidden; pointer-events:none; }
@@ -152,7 +151,6 @@
   <div class="controls">
     <select id="picker" aria-label="Игрок"></select>
     <select id="seasonPicker" aria-label="Сезон"></select>
-    <button id="dlAll" class="dl" type="button">⬇ Все карточки сезона (ZIP)</button>
   </div>
   <div class="wrap" id="root"></div>
   <button id="music" hidden aria-label="Музыка">♪</button>
@@ -319,7 +317,6 @@ function totalCell(labelText, value, key) {
 // ====== СКАЧАТЬ PDF ======
 const LIB_HTML2IMG = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";
 const LIB_JSPDF    = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
-const LIB_JSZIP    = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 const loaded = {};
 function loadScript(src) {
   return loaded[src] || (loaded[src] = new Promise((ok, fail) => {
@@ -402,53 +399,6 @@ async function downloadPdf(card, playerName, season, btn) {
     alert("Не получилось создать PDF: " + e.message);
   } finally {
     btn.disabled = false; btn.textContent = label;
-  }
-}
-
-// Все карточки выбранного сезона → один ZIP с отдельным PDF на каждого игрока
-let zipBusy = false;
-async function downloadAllPdf(btn) {
-  if (zipBusy) return;
-  zipBusy = true;
-  const year = seasonPicker.value;
-  const ids = [...picker.options].map(o => o.value);
-  const label = btn.textContent;
-  btn.disabled = true;
-  const failed = [];
-  try {
-    await loadScript(LIB_JSZIP);
-    const zip = new JSZip(), used = new Set();
-    let added = 0;
-    for (let i = 0; i < ids.length; i++) {
-      btn.textContent = `Готовлю ${i + 1} из ${ids.length}…`;
-      let name = ids[i];
-      try {
-        const [s, ach] = await Promise.all([getStats(ids[i], year), getAchievement(ids[i], year)]);
-        if (!s) { failed.push(picker.options[i].text.split(" — ")[0] + " (нет данных)"); continue; }
-        name = s.player_name;
-        const { card } = buildCard(s, year, ach);
-        const pdf = await cardToPdf(card);
-        let fname = safeName(s.player_name), n = 2;
-        while (used.has(fname.toLowerCase())) fname = safeName(s.player_name) + " (" + n++ + ")";
-        used.add(fname.toLowerCase());
-        zip.file(fname + ".pdf", pdf.output("arraybuffer"));
-        added++;
-      } catch (e) { console.error(e); failed.push(name); }
-    }
-    if (!added) throw new Error("не удалось собрать ни одной карточки");
-    btn.textContent = "Упаковываю архив…";
-    const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = safeName("Карточки " + (year || "")) + ".zip";
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    if (failed.length) alert("В архив не попали: " + failed.join(", "));
-  } catch (e) {
-    console.error(e);
-    alert("Не получилось собрать архив: " + e.message);
-  } finally {
-    zipBusy = false; btn.disabled = false; btn.textContent = label;
   }
 }
 
@@ -631,7 +581,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
     if (qid && [...picker.options].some(o => o.value === qid)) picker.value = qid;
 
-    document.getElementById("dlAll").onclick = e => downloadAllPdf(e.currentTarget);
     picker.onchange = show;
     seasonPicker.onchange = async () => {
       await Promise.all([rebuildPlayerList(seasonPicker.value), loadMax(seasonPicker.value)]);
