@@ -711,6 +711,7 @@
       }
       const { player, best } = example;
       const number = value => esc(formatNumber(value, 2));
+      const attendance = esc(formatNumber(player.played_tours / totalTours * 100));
       slide.innerHTML = `
         <div class="scoring-guide">
           <header>
@@ -751,7 +752,8 @@
             <p class="scoring-flow">
               <span>Рейтинг <strong>${number(player.rating)}</strong></span>
               <span>с учётом <strong>${number(player.played_tours)} из ${number(totalTours)}</strong> туров</span><span>→</span>
-              <span>ценность <strong>${number(player.productivity_value)}</strong></span>
+              <span>посещение <strong>${attendance}%</strong>,</span>
+              <span>получается ценность <strong>${number(player.productivity_value)}</strong></span>
             </p>
           </section>
           <section class="scoring-panel scoring-step" style="--step:6">
