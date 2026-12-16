@@ -9,18 +9,20 @@
 <link rel="stylesheet" href="theme.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-html,body{margin:0;min-height:100%;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
-.wrap{min-height:100svh;max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-.hero{margin-top:auto;padding-top:56px}
-.title{margin:0 0 28px;font:800 clamp(46px,15vw,88px)/.92 var(--serif);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(100deg,#b9822a 0,#f4d28a 30%,#e0a93b 50%,#f4d28a 70%,#b9822a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
+.wrap{box-sizing:border-box;height:100vh;height:100svh;max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
+.hero{margin:auto 0}
+.title{margin:0 0 24px;font:800 clamp(40px,13vw,80px)/.94 var(--serif);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(100deg,#b9822a 0,#f4d28a 30%,#e0a93b 50%,#f4d28a 70%,#b9822a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
 @keyframes shine{to{background-position:-220% 0}}
 .lbl{font:600 11px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
 .stack{display:grid;gap:12px;margin-top:18px}
+.btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 32px rgba(0,0,0,.28)}
+.btn.gold{background:linear-gradient(135deg,rgba(244,210,138,.34),rgba(224,169,59,.14));color:var(--cream);border:1px solid rgba(244,210,138,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 36px rgba(224,169,59,.18)}
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="brand rv" style="--i:0"><span class="logo"><img src="assets/logo.PNG" alt=""></span><span class="wm">Футбольная лига</span></header>
+<header class="brand rv" style="--i:0"><span class="logo"><img src="assets/logo.PNG" alt=""></span><span class="wm">Лига Пивных Животов</span></header>
 <section class="hero">
 <h1 class="title rv" style="--i:1">Лига<br>Пивных<br>Животов</h1>
 <p class="lbl rv" style="--i:2">Сезон</p>
