@@ -31,6 +31,10 @@ h1{margin:0 0 6px;font:800 clamp(34px,10vw,52px)/1 var(--serif);text-transform:u
 .gk{font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
 .g{border-left:3px solid var(--c);padding:2px 0 2px 10px;margin-top:6px;font-size:14px}
 .g i{color:var(--mute);font-style:normal}
+.gc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.gcol{min-width:0}
+.gs{font-weight:600;overflow-wrap:anywhere}
+.ga{color:var(--mute);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}
 .sq3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sqt{border-top:3px solid var(--c);padding-top:8px}
 .sqt h4{margin:0 0 8px;color:var(--c);font:700 13px var(--sans)}
@@ -78,12 +82,14 @@ var card=el('div','m'),sc=el('div','sc');
 var l=teamEl('div','t',H,H.name);if(m.goalkeeper_home)l.append(el('div','gk','В: '+pname(m.goalkeeper_home)));
 var r=teamEl('div','t',A,A.name);if(m.goalkeeper_away)r.append(el('div','gk','В: '+pname(m.goalkeeper_away)));
 sc.append(l,el('div','n',sh+' : '+sa),r);card.append(sc);
+var cols=el('div','gc'),cl=el('div','gcol'),cr=el('div','gcol');
 mg.forEach(function(g){
 var T=D.teams[g.team_id],row=teamEl('div','g',T);
 var who=isOG(g.scorer_id)?'Автогол':pname(g.scorer_id)+((sqm[g.scorer_id]&&sqm[g.scorer_id]!==g.team_id)?' 🔄':'');
-row.append('⚽ '+who);
-if(g.assist_id){var a=el('i',null,' · пас: '+pname(g.assist_id)+((sqm[g.assist_id]&&sqm[g.assist_id]!==g.team_id)?' 🔄':''));row.append(a)}
-card.append(row)});
+row.append(el('div','gs','⚽ '+who));
+if(g.assist_id)row.append(el('div','ga','пас: '+pname(g.assist_id)+((sqm[g.assist_id]&&sqm[g.assist_id]!==g.team_id)?' 🔄':'')));
+(g.team_id===H.id?cl:cr).append(row)});
+if(mg.length){cols.append(cl,cr);card.append(cols)}
 pane.append(card)});
 if(ms.length)pane.append(el('div','hint','🔄 — игрок выступал за другую команду (замена)'))}
 function fillSquads(pane,sqm){
