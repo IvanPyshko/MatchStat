@@ -181,13 +181,14 @@
       transform-origin: left;
     }
     .hero-tag-new {
+      --ink-bleed: .4em;
       position: absolute;
       bottom: .77em;
       left: .02em;
       color: #9a3228;
       font: 700 1.18em/1 "Caveat", cursive;
       transform: rotate(-8deg);
-      clip-path: inset(0 100% 0 0);
+      clip-path: inset(-.28em calc(100% + var(--ink-bleed)) -.28em calc(-1 * var(--ink-bleed)));
     }
     .slide.active .hero-tag-old::after { animation: cross-out 5.5s ease-out infinite; }
     .slide.active .hero-tag-new { animation: write-in 5.5s ease-out infinite; }
@@ -196,8 +197,12 @@
       17%, 91% { transform: rotate(-7deg) scaleX(1); }
     }
     @keyframes write-in {
-      0%, 18%, 100% { clip-path: inset(0 100% 0 0); }
-      32%, 91% { clip-path: inset(0); }
+      0%, 18%, 100% {
+        clip-path: inset(-.28em calc(100% + var(--ink-bleed)) -.28em calc(-1 * var(--ink-bleed)));
+      }
+      32%, 91% {
+        clip-path: inset(-.28em calc(-1 * var(--ink-bleed)) -.28em calc(-1 * var(--ink-bleed)));
+      }
     }
     .summary-grid {
       display: grid;
@@ -452,7 +457,7 @@
       html { scroll-behavior: auto; }
       .player-card, .summary-card { opacity: 1; transform: none; animation: none !important; }
       .slide.active .hero-tag-old::after { animation: none; transform: rotate(-7deg); }
-      .slide.active .hero-tag-new { animation: none; clip-path: inset(0); }
+      .slide.active .hero-tag-new { animation: none; clip-path: none; }
     }
   </style>
 </head>
@@ -653,7 +658,7 @@
       const rows = await loadAll("season_end_rankings", {
         select: "metric_code,metric_name,metric_format,player_id,player_name,value,place,display_order",
         year: "eq." + year,
-        order: "metric_weight.desc.nullslast,metric_code.asc,display_order.asc"
+        order: "metric_priority.asc,metric_weight.desc.nullslast,metric_code.asc,display_order.asc"
       });
       const metrics = new Map();
       for (const row of rows) {
