@@ -101,7 +101,7 @@ if(ms.length)pane.append(el('div','hint','🔄 — игрок выступал �
 function fillSquads(pane,sqm,rat){
 var grid=el('div','sq3'),any=false;
 D.order.forEach(function(tid){
-var T=D.teams[tid],ids=Object.keys(sqm).filter(function(p){return sqm[p]===tid&&D.players[p]}).sort(function(a,b){return D.players[a].localeCompare(D.players[b],'ru')});
+var T=D.teams[tid],ids=Object.keys(sqm).filter(function(p){return sqm[p]===tid&&D.players[p]}).sort(function(a,b){var ra=rat[a],rb=rat[b];if(ra==null&&rb==null)return D.players[a].localeCompare(D.players[b],'ru');if(ra==null)return 1;if(rb==null)return -1;return (rb-ra)||D.players[a].localeCompare(D.players[b],'ru')});
 var col=teamEl('div','sqt',T),h=teamEl('h4',null,T,T.name+' ');h.append(el('small',null,String(ids.length)));col.append(h);
 var sum=0,n=0;
 ids.forEach(function(p){var row=el('div','pn'),r=rat[p];
