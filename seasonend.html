@@ -6,7 +6,7 @@
   <title>MatchStat — Итоги сезона</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --gold: #e8bd5a;
@@ -147,19 +147,54 @@
       font-size: clamp(14px, 1.25vw, 18px);
       line-height: 1.6;
     }
+    .hero-tag {
+      display: table;
+      margin: clamp(26px, 5vh, 46px) 0 clamp(14px, 3vh, 26px);
+      padding: .65em .85em .5em;
+      border: 1px solid var(--gold-dark);
+      border-radius: 12px;
+      background: var(--gold-light);
+      color: var(--ink);
+      font: 600 clamp(23px, 4vw, 44px)/1 "Oswald", sans-serif;
+    }
+    .hero-tag-edit { position: relative; white-space: nowrap; }
+    .hero-tag-old { position: relative; text-decoration: none; }
+    .hero-tag-old::after {
+      content: "";
+      position: absolute;
+      inset: 52% -.08em auto;
+      height: .075em;
+      border-radius: 50%;
+      background: #9a3228;
+      transform: rotate(-7deg) scaleX(0);
+      transform-origin: left;
+    }
+    .hero-tag-new {
+      position: absolute;
+      bottom: .77em;
+      left: .02em;
+      color: #9a3228;
+      font: 700 1.18em/1 "Caveat", cursive;
+      transform: rotate(-8deg);
+      clip-path: inset(0 100% 0 0);
+    }
+    .slide.active .hero-tag-old::after { animation: cross-out .35s .55s ease-out forwards; }
+    .slide.active .hero-tag-new { animation: write-in .72s .94s ease-out forwards; }
+    @keyframes cross-out { to { transform: rotate(-7deg) scaleX(1); } }
+    @keyframes write-in { to { clip-path: inset(0); } }
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: clamp(8px, 1.2vw, 18px);
-      max-width: 1180px;
+      max-width: 1320px;
     }
     .summary-card {
-      min-height: 132px;
+      min-height: clamp(150px, 24vh, 210px);
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(14px, 1.5vw, 22px);
+      padding: clamp(16px, 2vw, 30px);
       border: 1px solid rgba(232,189,90,.22);
       border-radius: 18px;
       background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
@@ -177,13 +212,13 @@
       opacity: .8;
     }
     .summary-value {
-      font: 700 clamp(32px, 4vw, 58px)/1 "Oswald", sans-serif;
+      font: 700 clamp(43px, 5.8vw, 82px)/1 "Oswald", sans-serif;
       color: var(--gold-light);
     }
     .summary-label {
       margin-top: 10px;
       color: rgba(244,247,243,.68);
-      font-size: clamp(10px, .9vw, 13px);
+      font-size: clamp(13px, 1.35vw, 19px);
       line-height: 1.25;
       text-transform: uppercase;
       letter-spacing: 1.3px;
@@ -368,7 +403,7 @@
     @media (max-width: 900px) {
       .slide { padding: 74px 18px 40px; }
       .summary-grid { grid-template-columns: repeat(3, 1fr); }
-      .summary-card { min-height: 112px; }
+      .summary-card { min-height: 132px; }
       .ranking-grid { grid-template-columns: repeat(2, 1fr); }
       .brand { top: 16px; }
       .brand span:last-child { display: none; }
@@ -378,10 +413,10 @@
       .slide { padding: 68px 12px 28px; }
       .hero-title { font-size: clamp(38px, 13vw, 58px); }
       .hero-subtitle { margin: 12px 0 18px; }
-      .summary-grid { gap: 7px; }
-      .summary-card { min-height: 92px; border-radius: 12px; padding: 10px; }
-      .summary-value { font-size: 32px; }
-      .summary-label { font-size: 9px; }
+      .summary-grid { gap: 8px; }
+      .summary-card { min-height: 108px; border-radius: 12px; padding: 12px; }
+      .summary-value { font-size: clamp(36px, 9vw, 48px); }
+      .summary-label { font-size: clamp(10px, 2.6vw, 14px); letter-spacing: .6px; }
       .metric-head { margin-bottom: 12px; }
       .metric-title { font-size: 38px; }
       .metric-unit { display: none; }
@@ -397,6 +432,8 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .player-card, .summary-card { opacity: 1; transform: none; animation: none !important; }
+      .slide.active .hero-tag-old::after { animation: none; transform: rotate(-7deg); }
+      .slide.active .hero-tag-new { animation: none; clip-path: inset(0); }
     }
   </style>
 </head>
@@ -412,22 +449,22 @@
   <div class="progress" id="progress"></div>
   <div class="status" id="status" role="status"></div>
   <main class="presentation" id="presentation">
-    <section class="slide" id="importSeason">
+    <section class="slide">
       <div>
         <h1 class="hero-title">Итоги <span>сезона</span></h1>
-        <p class="hero-subtitle"><label for="seasonFile">Открыть выгрузку сезона из Supabase</label></p>
-        <input id="seasonFile" type="file" accept="application/json,.json">
+        <p class="hero-subtitle" id="loadMessage" role="status">Загружаем статистику сезона…</p>
       </div>
     </section>
   </main>
 
-  <script type="application/json" id="seasonData">[]</script>
   <script>
-    const PHOTO_ROOT = "https://jndrxhmlgamzlqcfpqun.supabase.co/storage/v1/object/public/player-photos/";
+    const SUPABASE_URL = "https://jndrxhmlgamzlqcfpqun.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO";
+    const PHOTO_ROOT = SUPABASE_URL + "/storage/v1/object/public/player-photos/";
+    const headers = { apikey: SUPABASE_KEY };
     const params = new URLSearchParams(location.search);
     const years = document.getElementById("seasonPicker");
     const slidePicker = document.getElementById("slidePicker");
-    const fileInput = document.getElementById("seasonFile");
     const presentation = document.getElementById("presentation");
     const progress = document.getElementById("progress");
     let navigationObserver;
@@ -437,6 +474,23 @@
       .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
     const formatNumber = (value, maximumFractionDigits = 0) =>
       Number(value).toLocaleString("ru-RU", { maximumFractionDigits });
+    const plural = new Intl.PluralRules("ru");
+
+    async function api(view, query) {
+      const response = await fetch(SUPABASE_URL + "/rest/v1/" + view + "?" + new URLSearchParams(query), { headers });
+      if (!response.ok) throw new Error("Ошибка загрузки из Supabase (" + response.status + ")");
+      return response.json();
+    }
+
+    async function loadAll(view, query) {
+      const rows = [];
+      const pageSize = 500;
+      for (;;) {
+        const page = await api(view, { ...query, offset: rows.length, limit: pageSize });
+        rows.push(...page);
+        if (page.length < pageSize) return rows;
+      }
+    }
 
     function photoUrl(value) {
       if (!value) return "";
@@ -458,23 +512,24 @@
       const slide = document.createElement("section");
       slide.className = "slide";
       const cards = [
-        ["matches", "Матчей"],
-        ["goals", "Голов"],
-        ["assists", "Передач"],
-        ["players", "Игроков"],
-        ["tours", "Туров"],
-        ["teams", "Команд"]
-      ].filter(([key]) => summary[key] != null);
+        ["matches", { one: "матч", few: "матча", many: "матчей" }],
+        ["goals", { one: "гол", few: "гола", many: "голов" }],
+        ["assists", { one: "передача", few: "передачи", many: "передач" }],
+        ["players", { one: "игрок", few: "игрока", many: "игроков" }],
+        ["tours", { one: "тур", few: "тура", many: "туров" }]
+      ];
       slide.innerHTML = `
         <div>
           <p class="hero-kicker">Итоги сезона ${esc(year)}</p>
           <h1 class="hero-title">Сезон <span>${esc(year)}</span></h1>
-          <p class="hero-subtitle">Автоголы входят в итог по голам${summary.own_goals == null ? "" : " (" + esc(formatNumber(summary.own_goals)) + ")"}.</p>
+          <p class="hero-tag" aria-label="Спортсмены пивные">
+            <span aria-hidden="true">Спортсмены <span class="hero-tag-edit"><del class="hero-tag-old">Бывшие</del><span class="hero-tag-new">Пивные</span></span></span>
+          </p>
           <div class="summary-grid">
-            ${cards.map(([key, label], index) =>
+            ${cards.map(([key, forms], index) =>
               `<article class="summary-card" style="--order:${index}">
                 <b class="summary-value">${esc(formatNumber(summary[key]))}</b>
-                <span class="summary-label">${esc(label)}</span>
+                <span class="summary-label">${forms[plural.select(Number(summary[key]))] ?? forms.many}</span>
               </article>`
             ).join("")}
           </div>
@@ -566,49 +621,76 @@
       presentation.scrollTo({ top: 0, behavior: "instant" });
     }
 
-    function showSeasons(seasons) {
-      if (!Array.isArray(seasons) || !seasons.length || seasons.some(season =>
-        !season?.summary?.year || !Array.isArray(season.metrics) ||
-        season.metrics.some(metric => !metric?.metric_name || !Array.isArray(metric.players))
-      )) {
-        throw new Error("В файле нет итогов сезона и рейтингов.");
+    async function loadMetrics(year, photos) {
+      const rows = await loadAll("season_end_rankings", {
+        select: "metric_code,metric_name,metric_format,player_id,player_name,value,place,display_order",
+        year: "eq." + year,
+        order: "metric_code.asc,display_order.asc"
+      });
+      const metrics = new Map();
+      for (const row of rows) {
+        if (!metrics.has(row.metric_code)) {
+          metrics.set(row.metric_code, {
+            metric_code: row.metric_code,
+            metric_name: row.metric_name,
+            metric_format: row.metric_format,
+            players: []
+          });
+        }
+        if (row.player_id != null) {
+          metrics.get(row.metric_code).players.push({ ...row, photo_url: photos.get(row.player_id) });
+        }
       }
-      const byYear = new Map(seasons.map(season => [String(season.summary.year), season]));
-      const available = [...byYear.keys()].sort((a, b) => b.localeCompare(a, "ru", { numeric: true }));
-      years.replaceChildren(...available.map(year => new Option("Сезон " + year, year)));
-      years.value = byYear.has(params.get("year")) ? params.get("year") : available[0];
-
-      function render() {
-        const { summary, metrics } = byYear.get(years.value);
-        const featured = ["goals", "assists", "ga", "points", "attendance_pct"];
-        const ordered = [
-          ...featured.map(code => metrics.find(metric => metric.metric_code === code)).filter(Boolean),
-          ...metrics.filter(metric => !featured.includes(metric.metric_code))
-        ];
-        const slides = [heroSlide(summary, years.value), ...ordered.map(metricSlide)];
-        presentation.replaceChildren(...slides);
-        setupNavigation(slides);
-      }
-
-      years.onchange = render;
-      years.hidden = available.length === 1;
-      document.getElementById("importSeason").hidden = true;
-      render();
+      const featured = ["goals", "assists", "ga", "points", "attendance_pct"];
+      return [
+        ...featured.map(code => metrics.get(code)).filter(Boolean),
+        ...[...metrics.values()].filter(metric => !featured.includes(metric.metric_code))
+          .sort((a, b) => a.metric_name.localeCompare(b.metric_name, "ru"))
+      ];
     }
 
-    fileInput.addEventListener("change", async () => {
-      if (!fileInput.files[0]) return;
+    async function initialize() {
       try {
-        showSeasons(JSON.parse(await fileInput.files[0].text()));
-      } catch (error) {
-        showStatus(error.message);
-      } finally {
-        fileInput.value = "";
-      }
-    });
+        const [summaries, players] = await Promise.all([
+          loadAll("season_end_summary", { select: "year,players,tours,matches,goals,assists", order: "year.desc" }),
+          loadAll("players", { select: "id,photo_url", order: "id.asc" }).catch(() => [])
+        ]);
+        if (!summaries.length) throw new Error("В Supabase пока нет итогов сезона.");
+        const photos = new Map(players.map(player => [player.id, player.photo_url]));
+        const byYear = new Map(summaries.map(summary => [String(summary.year), summary]));
+        const available = [...byYear.keys()].sort((a, b) => b.localeCompare(a, "ru", { numeric: true }));
+        years.replaceChildren(...available.map(year => new Option("Сезон " + year, year)));
+        years.value = byYear.has(params.get("year")) ? params.get("year") : available[0];
+        let activeYear = years.value;
 
-    const initial = JSON.parse(document.getElementById("seasonData").textContent);
-    if (initial.length) showSeasons(initial);
+        async function render(year) {
+          const metrics = await loadMetrics(year, photos);
+          const slides = [heroSlide(byYear.get(year), year), ...metrics.map(metricSlide)];
+          presentation.replaceChildren(...slides);
+          setupNavigation(slides);
+          activeYear = year;
+        }
+
+        await render(activeYear);
+        years.hidden = available.length === 1;
+        years.onchange = async () => {
+          years.disabled = true;
+          try {
+            await render(years.value);
+          } catch (error) {
+            years.value = activeYear;
+            showStatus(error.message);
+          } finally {
+            years.disabled = false;
+          }
+        };
+      } catch (error) {
+        const message = document.getElementById("loadMessage");
+        if (message) message.textContent = error.message;
+      }
+    }
+
+    initialize();
   </script>
 </body>
 </html>
