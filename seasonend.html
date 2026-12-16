@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MatchStat — Итоги сезона</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #e8bd5a;
+      --gold-light: #f7dda1;
+      --gold-dark: #9f7928;
+      --green: #1d6b50;
+      --green-dark: #0a3426;
+      --green-deep: #061d16;
+      --ink: #06140f;
+      --white: #f4f7f3;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: var(--green-deep);
+      color: var(--white);
+      font-family: "Manrope", Arial, sans-serif;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        linear-gradient(115deg, rgba(232,189,90,.035) 0 1px, transparent 1px 16px),
+        radial-gradient(circle at 78% 12%, rgba(55,134,103,.36), transparent 28rem),
+        radial-gradient(circle at 14% 84%, rgba(232,189,90,.08), transparent 22rem),
+        linear-gradient(145deg, #113f31 0%, var(--green-dark) 48%, var(--green-deep) 100%);
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: .18;
+      background-image: repeating-linear-gradient(135deg, transparent 0 24px, rgba(255,255,255,.025) 24px 25px);
+      pointer-events: none;
+    }
+    button, select { font: inherit; }
+    .presentation {
+      height: 100svh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      overscroll-behavior-y: contain;
+      scrollbar-width: none;
+    }
+    .presentation::-webkit-scrollbar { display: none; }
+    .slide {
+      position: relative;
+      min-height: 100svh;
+      height: 100svh;
+      overflow: hidden;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: grid;
+      align-content: center;
+      padding: 76px clamp(22px, 6vw, 92px) 58px;
+    }
+    .slide::before {
+      content: "";
+      position: absolute;
+      width: min(38vw, 520px);
+      aspect-ratio: 1;
+      right: -16vw;
+      top: -25vw;
+      border: 1px solid rgba(232,189,90,.12);
+      border-radius: 50%;
+      box-shadow: 0 0 0 54px rgba(232,189,90,.018), 0 0 0 108px rgba(232,189,90,.012);
+      pointer-events: none;
+    }
+    .brand {
+      position: fixed;
+      z-index: 20;
+      left: clamp(18px, 3vw, 44px);
+      top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 700 14px "Oswald", sans-serif;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: var(--gold-light);
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(232,189,90,.72);
+      border-radius: 50%;
+      font-size: 16px;
+    }
+    .season-control {
+      position: fixed;
+      z-index: 20;
+      right: clamp(18px, 3vw, 44px);
+      top: 16px;
+      display: flex;
+      align-items: center;
+    }
+    .season-control select {
+      height: 44px;
+      min-width: 142px;
+      border: 1px solid rgba(232,189,90,.42);
+      border-radius: 999px;
+      padding: 0 42px 0 18px;
+      appearance: none;
+      color: var(--gold-light);
+      background:
+        linear-gradient(45deg, transparent 50%, var(--gold) 50%) calc(100% - 19px) 19px / 6px 6px no-repeat,
+        linear-gradient(135deg, var(--gold) 50%, transparent 50%) calc(100% - 13px) 19px / 6px 6px no-repeat,
+        rgba(5,29,21,.92);
+      cursor: pointer;
+      font: 600 14px "Oswald", sans-serif;
+      letter-spacing: 1.5px;
+    }
+    .hero-kicker, .metric-kicker {
+      margin: 0 0 10px;
+      color: var(--gold);
+      font: 600 clamp(12px, 1.15vw, 16px) "Oswald", sans-serif;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+    }
+    .hero-title {
+      max-width: 1050px;
+      margin: 0;
+      font: 700 clamp(46px, 7.4vw, 104px)/.92 "Oswald", sans-serif;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+    .hero-title span { color: var(--gold-light); }
+    .hero-subtitle {
+      max-width: 710px;
+      margin: 18px 0 28px;
+      color: rgba(244,247,243,.72);
+      font-size: clamp(14px, 1.25vw, 18px);
+      line-height: 1.6;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(8px, 1.2vw, 18px);
+      max-width: 1180px;
+    }
+    .summary-card {
+      min-height: 132px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(14px, 1.5vw, 22px);
+      border: 1px solid rgba(232,189,90,.22);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+      box-shadow: 0 18px 40px rgba(0,0,0,.13);
+      backdrop-filter: blur(12px);
+    }
+    .summary-card::after {
+      content: "";
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-light), transparent);
+      opacity: .8;
+    }
+    .summary-value {
+      font: 700 clamp(32px, 4vw, 58px)/1 "Oswald", sans-serif;
+      color: var(--gold-light);
+    }
+    .summary-label {
+      margin-top: 10px;
+      color: rgba(244,247,243,.68);
+      font-size: clamp(10px, .9vw, 13px);
+      line-height: 1.25;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+    }
+    .metric-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(18px, 3vh, 34px);
+    }
+    .metric-title {
+      margin: 0;
+      font: 700 clamp(38px, 5.2vw, 72px)/.95 "Oswald", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: -1px;
+    }
+    .metric-unit {
+      flex: none;
+      margin-bottom: 5px;
+      color: rgba(244,247,243,.48);
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(10px, 1.35vw, 18px);
+      max-width: 1180px;
+    }
+    .player-card {
+      position: relative;
+      min-height: clamp(190px, 26vh, 255px);
+      overflow: hidden;
+      border: 1px solid rgba(232,189,90,.24);
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+      box-shadow: 0 22px 50px rgba(0,0,0,.16);
+      opacity: 0;
+      transform: translateY(28px) scale(.97);
+    }
+    .slide.active .player-card {
+      animation: cardIn .72s cubic-bezier(.2,.75,.25,1) forwards;
+      animation-delay: calc(.09s * var(--order));
+    }
+    .slide.active .summary-card {
+      animation: cardIn .72s cubic-bezier(.2,.75,.25,1) forwards;
+      animation-delay: calc(.07s * var(--order));
+    }
+    .summary-card { opacity: 0; transform: translateY(22px); }
+    @keyframes cardIn {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .player-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, rgba(232,189,90,.08), transparent 42%);
+      pointer-events: none;
+    }
+    .rank {
+      position: absolute;
+      z-index: 2;
+      left: 18px;
+      top: 16px;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(232,189,90,.62);
+      background: rgba(6,29,22,.82);
+      color: var(--gold-light);
+      font: 700 20px "Oswald", sans-serif;
+    }
+    .player-card.top-one .rank {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      color: var(--ink);
+      box-shadow: 0 8px 24px rgba(232,189,90,.22);
+    }
+    .photo {
+      position: absolute;
+      right: -3%;
+      bottom: -12%;
+      width: 48%;
+      height: 112%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: .82;
+      -webkit-mask-image: linear-gradient(to top, #000 82%, transparent);
+      mask-image: linear-gradient(to top, #000 82%, transparent);
+    }
+    .photo img {
+      width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: bottom;
+      filter: drop-shadow(0 14px 18px rgba(0,0,0,.38));
+    }
+    .photo-placeholder {
+      width: 88px;
+      height: 88px;
+      margin-bottom: 28px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(232,189,90,.18);
+      border-radius: 50%;
+      color: rgba(232,189,90,.28);
+      font: 700 48px "Oswald", sans-serif;
+    }
+    .player-info {
+      position: absolute;
+      z-index: 3;
+      left: clamp(16px, 1.8vw, 24px);
+      bottom: clamp(15px, 1.8vw, 24px);
+      width: 70%;
+    }
+    .player-value {
+      display: block;
+      color: var(--gold-light);
+      font: 700 clamp(34px, 4vw, 58px)/.9 "Oswald", sans-serif;
+    }
+    .player-name {
+      display: block;
+      max-width: 240px;
+      margin-top: 9px;
+      color: var(--white);
+      font: 600 clamp(15px, 1.45vw, 21px)/1.15 "Oswald", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      text-wrap: balance;
+    }
+    .nav-dots {
+      position: fixed;
+      z-index: 30;
+      right: clamp(12px, 2vw, 28px);
+      top: 50%;
+      transform: translateY(-50%);
+      display: grid;
+      gap: 8px;
+    }
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(244,247,243,.25);
+      cursor: pointer;
+      transition: height .25s, background .25s;
+    }
+    .nav-dot.active { height: 24px; background: var(--gold); }
+    .progress {
+      position: fixed;
+      z-index: 30;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+      transition: width .45s ease;
+    }
+    .status {
+      position: fixed;
+      z-index: 40;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 16px);
+      max-width: calc(100vw - 40px);
+      padding: 10px 16px;
+      border: 1px solid rgba(232,189,90,.28);
+      border-radius: 999px;
+      background: rgba(6,29,22,.94);
+      color: var(--gold-light);
+      font-size: 12px;
+      opacity: 0;
+      transition: .25s;
+      pointer-events: none;
+    }
+    .status.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 900px) {
+      .slide { padding: 74px 18px 40px; }
+      .summary-grid { grid-template-columns: repeat(3, 1fr); }
+      .summary-card { min-height: 112px; }
+      .ranking-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-dots { right: 8px; }
+      .brand { top: 16px; }
+      .brand span:last-child { display: none; }
+      .season-control { top: 10px; }
+    }
+    @media (max-width: 520px) {
+      .slide { padding: 68px 12px 28px; }
+      .hero-title { font-size: clamp(38px, 13vw, 58px); }
+      .hero-subtitle { margin: 12px 0 18px; }
+      .summary-grid { gap: 7px; }
+      .summary-card { min-height: 92px; border-radius: 12px; padding: 10px; }
+      .summary-value { font-size: 32px; }
+      .summary-label { font-size: 9px; }
+      .metric-head { margin-bottom: 12px; }
+      .metric-title { font-size: 38px; }
+      .metric-unit { display: none; }
+      .ranking-grid { gap: 7px; }
+      .player-card { min-height: 19vh; max-height: 190px; border-radius: 13px; }
+      .rank { left: 9px; top: 8px; width: 31px; height: 31px; font-size: 15px; }
+      .photo { width: 50%; }
+      .player-info { left: 10px; bottom: 10px; }
+      .player-value { font-size: 31px; }
+      .player-name { max-width: 150px; margin-top: 5px; font-size: 12px; }
+      .nav-dots { display: none; }
+      .season-control select { min-width: 118px; height: 40px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .player-card, .summary-card { opacity: 1; transform: none; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="brand" aria-label="MatchStat">
+    <span class="brand-mark">MS</span>
+    <span>Лига Пивных Животов</span>
+  </div>
+  <div class="season-control">
+    <select id="seasonPicker" aria-label="Сезон"></select>
+  </div>
+  <div class="nav-dots" id="navDots" aria-label="Навигация по слайдам"></div>
+  <div class="progress" id="progress"></div>
+  <div class="status" id="status" role="status"></div>
+  <main class="presentation" id="presentation"></main>
+
+  <script>
+    const SUPABASE_URL = "https://jndrxhmlgamzlqcfpqun.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO";
+    const PHOTO_BUCKET = "player-photos";
+    const params = new URLSearchParams(location.search);
+    const SUMMARY_VIEW = params.get("summaryView") || "season_end_summary";
+    const RANKINGS_VIEW = params.get("rankingsView") || "season_end_rankings";
+    const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+    const rest = SUPABASE_URL + "/rest/v1/";
+
+    const esc = value => String(value ?? "")
+      .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const num = value => value == null || value === "" ? "—" :
+      Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+    const int = value => value == null || value === "" ? "—" :
+      Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 0 });
+    const isUrl = value => /^https?:\/\//i.test(value);
+    const photoUrl = value => isUrl(value) ? value :
+      `${SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${encodeURIComponent(value)}`;
+
+    async function api(path) {
+      const response = await fetch(rest + path, { headers });
+      if (!response.ok) throw new Error(`Ошибка Supabase (${response.status})`);
+      return response.json();
+    }
+
+    async function getSeasons() {
+      const tours = await api("tours?select=tour_year&order=tour_year.desc");
+      return [...new Set(tours.map(row => row.tour_year).filter(value => value != null).map(String))];
+    }
+
+    function first(row, names) {
+      for (const name of names) if (row[name] != null) return row[name];
+      return null;
+    }
+
+    async function tryView(view, year) {
+      try {
+        const suffix = year ? `&year=eq.${encodeURIComponent(year)}` : "";
+        return await api(`${view}?select=*${suffix}`);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function loadSummary(year) {
+      const viewRow = await tryView(SUMMARY_VIEW, year);
+      if (viewRow && viewRow.length) return normalizeSummary(viewRow[0]);
+
+      const tours = await api(`tours?select=id,tour_year&tour_year=eq.${encodeURIComponent(year)}`);
+      const tourIds = tours.map(row => row.id);
+      let matches = [];
+      let goals = [];
+      if (tourIds.length) {
+        matches = await api(`matches?select=id&tour_id=in.(${tourIds.join(",")})`);
+        const matchIds = matches.map(row => row.id);
+        if (matchIds.length) goals = await api(`goals?select=*&match_id=in.(${matchIds.join(",")})`);
+      }
+
+      const stats = await api(`player_overall_stats?select=player_id,goals,assists,goal_assists&year=eq.${encodeURIComponent(year)}`);
+      const players = new Set(stats.map(row => row.player_id).filter(Boolean)).size;
+      const goalTotal = stats.length ? stats.reduce((sum, row) => sum + (Number(row.goals) || 0), 0) : goals.length;
+      const assistTotal = stats.reduce((sum, row) => sum + (Number(row.assists) || 0), 0);
+      return {
+        tours: tours.length,
+        matches: matches.length,
+        goals: goalTotal,
+        assists: assistTotal,
+        players
+      };
+    }
+
+    function normalizeSummary(row) {
+      return {
+        tours: first(row, ["tours", "tour_count", "tours_count", "played_tours"]),
+        matches: first(row, ["matches", "match_count", "matches_count"]),
+        goals: first(row, ["goals", "goals_count", "total_goals"]),
+        assists: first(row, ["assists", "assists_count", "total_assists"]),
+        players: first(row, ["players", "player_count", "players_count"]),
+        teams: first(row, ["teams", "team_count", "teams_count"])
+      };
+    }
+
+    const METRIC_CONFIG = [
+      { key: "productivity_value", title: "Ценность в сезоне", unit: "индекс", format: "num", sort: "desc" },
+      { key: "rating", title: "Рейтинг", unit: "из 100", format: "num", sort: "desc" },
+      { key: "goals", title: "Голы", unit: "голов", format: "int", sort: "desc" },
+      { key: "assists", title: "Передачи", unit: "передач", format: "int", sort: "desc" },
+      { key: "goal_assists", title: "Гол + пас", unit: "участий", format: "int", sort: "desc" },
+      { key: "points", title: "Очки", unit: "очков", format: "int", sort: "desc" },
+      { key: "played_tours", title: "Сыгранные туры", unit: "туров", format: "int", sort: "desc" },
+      { key: "attendance_pct", title: "Посещаемость", unit: "%", format: "pct", sort: "desc" },
+      { key: "gk_dry_matches", title: "Сухие матчи", unit: "матчей", format: "int", sort: "desc" },
+      { key: "avg_goals_per_tour", title: "Голы за тур", unit: "в среднем", format: "avg", sort: "desc" },
+      { key: "avg_assists_per_tour", title: "Передачи за тур", unit: "в среднем", format: "avg", sort: "desc" }
+    ];
+
+    async function loadRows(year) {
+      const custom = await tryView(RANKINGS_VIEW, year);
+      if (custom && custom.length) return normalizeCustomRows(custom, year);
+      return api(`player_overall_stats?select=*&year=eq.${encodeURIComponent(year)}&order=productivity_value.desc`);
+    }
+
+    function normalizeCustomRows(rows, year) {
+      if (rows.some(row => row.metric_key || row.metric_name || row.metric || row.field)) {
+        const metrics = new Map();
+        for (const row of rows) {
+          const key = first(row, ["metric_key", "metric", "key", "field"]);
+          if (!key) continue;
+          const item = {
+            player_name: first(row, ["player_name", "name", "player"]),
+            player_id: first(row, ["player_id", "id"]),
+            photo_url: first(row, ["photo_url", "photo", "avatar"]),
+            value: first(row, ["value", "metric_value", "result"]),
+            position: first(row, ["position", "place", "rank"])
+          };
+          if (!metrics.has(key)) metrics.set(key, []);
+          metrics.get(key).push(item);
+        }
+        return rows;
+      }
+      return rows.map(row => ({
+        ...row,
+        player_name: first(row, ["player_name", "name", "player"]),
+        photo_url: first(row, ["photo_url", "photo", "avatar"])
+      }));
+    }
+
+    async function loadPlayers() {
+      const rows = await api("players?select=id,name,photo_url");
+      return new Map(rows.map(row => [row.id, row]));
+    }
+
+    function normalizeLongMetricRows(rows, metricKey, metricTitle) {
+      return rows
+        .filter(row => {
+          const key = first(row, ["metric_key", "metric", "key", "field", "metric_name"]);
+          if (!key) return true;
+          const normalized = String(key).trim().toLowerCase();
+          return normalized === metricKey.toLowerCase() ||
+            normalized === metricTitle.toLowerCase();
+        })
+        .map(row => ({
+          player_id: first(row, ["player_id", "id"]),
+          player_name: first(row, ["player_name", "name", "player"]),
+          photo_url: first(row, ["photo_url", "photo", "avatar"]),
+          value: first(row, ["value", "metric_value", "result"]),
+          position: first(row, ["position", "place", "rank"]),
+          [metricKey]: first(row, ["value", "metric_value", "result"])
+        }));
+    }
+
+    function formatMetric(value, format) {
+      if (value == null || value === "") return "—";
+      if (format === "pct") return `${int(value)}%`;
+      if (format === "avg") return Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+      if (format === "int") return int(value);
+      return num(value);
+    }
+
+    function heroSlide(summary, year) {
+      const slide = document.createElement("section");
+      slide.className = "slide";
+      const cards = [
+        ["matches", "Матчей"],
+        ["goals", "Голов"],
+        ["assists", "Передач"],
+        ["players", "Игроков"],
+        ["tours", "Туров"],
+        ["teams", "Команд"]
+      ].filter(([key]) => summary[key] != null);
+      slide.innerHTML = `
+        <div>
+          <p class="hero-kicker">Итоги сезона ${esc(year)}</p>
+          <h1 class="hero-title">Сезон <span>${esc(year)}</span></h1>
+          <p class="hero-subtitle">Лучшие показатели, ключевые цифры и имена игроков, определившие год.</p>
+          <div class="summary-grid">
+            ${cards.map(([key, label], index) =>
+              `<article class="summary-card" style="--order:${index}">
+                <b class="summary-value">${esc(int(summary[key]))}</b>
+                <span class="summary-label">${esc(label)}</span>
+              </article>`
+            ).join("")}
+          </div>
+        </div>`;
+      return slide;
+    }
+
+    function metricSlide(config, rows, players) {
+      const slide = document.createElement("section");
+      slide.className = "slide";
+      const isLongFormat = rows.some(row =>
+        row.metric_key != null || row.metric_name != null ||
+        row.metric != null || row.field != null
+      );
+      let ranked = isLongFormat
+        ? normalizeLongMetricRows(rows, config.key, config.title)
+        : rows.map(row => ({
+            player_id: row.player_id,
+            player_name: row.player_name,
+            photo_url: row.photo_url,
+            [config.key]: row[config.key]
+          }));
+      ranked = ranked
+        .filter(row => row[config.key] != null)
+        .sort((a, b) => (Number(b[config.key]) || 0) - (Number(a[config.key]) || 0))
+        .slice(0, 6);
+
+      slide.innerHTML = `
+        <div>
+          <div class="metric-head">
+            <div>
+              <p class="metric-kicker">Топ игроков</p>
+              <h2 class="metric-title">${esc(config.title)}</h2>
+            </div>
+            <span class="metric-unit">${esc(config.unit)}</span>
+          </div>
+          <div class="ranking-grid">
+            ${ranked.map((row, index) => playerCard(row, index, config, players)).join("")}
+          </div>
+        </div>`;
+      return slide;
+    }
+
+    function playerCard(row, index, config, players) {
+      const player = row.player_id ? players.get(row.player_id) : null;
+      const name = row.player_name || player?.name || "Игрок";
+      const photo = row.photo_url || player?.photo_url;
+      const value = formatMetric(row[config.key], config.format);
+      const initial = esc(name.trim().charAt(0).toUpper() || "M");
+      const image = photo
+        ? `<img src="${esc(photoUrl(photo))}" alt="" loading="lazy" onerror="this.remove()">`
+        : `<span class="photo-placeholder">${initial}</span>`;
+      return `
+        <article class="player-card ${index === 0 ? "top-one" : ""}" style="--order:${index}">
+          <span class="rank">${index + 1}</span>
+          <div class="photo">${image}</div>
+          <div class="player-info">
+            <strong class="player-value">${esc(value)}</strong>
+            <span class="player-name">${esc(name)}</span>
+          </div>
+        </article>`;
+    }
+
+    function showStatus(message) {
+      const status = document.getElementById("status");
+      status.textContent = message;
+      status.classList.add("show");
+      clearTimeout(showStatus.timer);
+      showStatus.timer = setTimeout(() => status.classList.remove("show"), 3200);
+    }
+
+    function buildNavigation() {
+      const presentation = document.getElementById("presentation");
+      const dots = document.getElementById("navDots");
+      dots.replaceChildren();
+      [...presentation.querySelectorAll(".slide")].forEach((slide, index) => {
+        const dot = document.createElement("button");
+        dot.className = "nav-dot";
+        dot.type = "button";
+        dot.setAttribute("aria-label", `Слайд ${index + 1}`);
+        dot.onclick = () => slide.scrollIntoView({ behavior: "smooth" });
+        dots.append(dot);
+      });
+    }
+
+    function setupNavigation() {
+      const presentation = document.getElementById("presentation");
+      const slides = [...presentation.querySelectorAll(".slide")];
+      const dots = [...document.querySelectorAll(".nav-dot")];
+      const progress = document.getElementById("progress");
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = slides.indexOf(entry.target);
+          slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+          dots.forEach((dot, i) => dot.classList.toggle("active", i === index));
+          progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+        }
+      }, { root: presentation, threshold: .58 });
+      slides.forEach(slide => observer.observe(slide));
+
+      presentation.onwheel = event => {
+        if (Math.abs(event.deltaY) < 16) return;
+        event.preventDefault();
+        const active = slides.findIndex(slide => slide.classList.contains("active"));
+        const next = Math.max(0, Math.min(slides.length - 1, active + (event.deltaY > 0 ? 1 : -1)));
+        slides[next].scrollIntoView({ behavior: "smooth" });
+      };
+      document.onkeydown = event => {
+        if (["ArrowDown", "PageDown", " "].includes(event.key)) {
+          event.preventDefault();
+          const active = slides.findIndex(slide => slide.classList.contains("active"));
+          slides[Math.min(slides.length - 1, Math.max(0, active + 1))].scrollIntoView({ behavior: "smooth" });
+        }
+        if (["ArrowUp", "PageUp"].includes(event.key)) {
+          event.preventDefault();
+          const active = slides.findIndex(slide => slide.classList.contains("active"));
+          slides[Math.min(slides.length - 1, Math.max(0, active - 1))].scrollIntoView({ behavior: "smooth" });
+        }
+      };
+    }
+
+    let renderBusy = false;
+    async function renderSeason(year) {
+      if (renderBusy) return;
+      renderBusy = true;
+      const presentation = document.getElementById("presentation");
+      presentation.replaceChildren();
+      presentation.setAttribute("aria-busy", "true");
+      showStatus("Загрузка итогов сезона...");
+      try {
+        const [summary, rows, players] = await Promise.all([
+          loadSummary(year),
+          loadRows(year),
+          loadPlayers()
+        ]);
+        presentation.append(heroSlide(summary, year));
+
+        const available = new Set();
+        for (const row of rows) {
+          Object.keys(row).forEach(key => available.add(key));
+          const key = first(row, ["metric_key", "metric", "key", "field"]);
+          if (key) available.add(String(key));
+        }
+        METRIC_CONFIG
+          .filter(config => available.has(config.key))
+          .forEach(config => presentation.append(metricSlide(config, rows, players)));
+
+        buildNavigation();
+        setupNavigation();
+        if (presentation.firstElementChild) presentation.firstElementChild.classList.add("active");
+        presentation.scrollTo({ top: 0, behavior: "instant" });
+        showStatus(`Сезон ${year}: готово`);
+      } catch (error) {
+        presentation.innerHTML = `
+          <section class="slide">
+            <div>
+              <p class="hero-kicker">Не удалось загрузить данные</p>
+              <h1 class="hero-title">Проверьте <span>доступ Supabase</span></h1>
+              <p class="hero-subtitle">${esc(error.message)}</p>
+            </div>
+          </section>`;
+        showStatus(error.message);
+      } finally {
+        presentation.removeAttribute("aria-busy");
+        renderBusy = false;
+      }
+    }
+
+    (async () => {
+      try {
+        const seasons = await getSeasons();
+        const picker = document.getElementById("seasonPicker");
+        picker.replaceChildren();
+        seasons.forEach(year => {
+          const option = document.createElement("option");
+          option.value = year;
+          option.textContent = `Сезон ${year}`;
+          picker.append(option);
+        });
+        if (!seasons.length) seasons.push(new Date().getFullYear().toString());
+        const queryYear = params.get("year");
+        const initialYear = queryYear && seasons.includes(queryYear) ? queryYear : seasons[0];
+        picker.value = initialYear;
+        picker.onchange = () => {
+          const url = new URL(location.href);
+          url.searchParams.set("year", picker.value);
+          history.replaceState(null, "", url);
+          renderSeason(picker.value);
+        };
+        await renderSeason(initialYear);
+      } catch (error) {
+        showStatus(error.message);
+      }
+    })();
+  </script>
+</body>
+</html>
