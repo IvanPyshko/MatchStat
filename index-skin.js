@@ -35,6 +35,13 @@ return a.filter(function(r){return String(r.player_name||'').trim()===nm&&(r.yea
 if(!pl.id)throw e;
 return q('achievements?select=achievement,code&player_id=eq.'+pl.id+'&year=eq.'+encodeURIComponent(y))})}
 function rank(t){return t.indexOf('\ud83e\udd47')===0?0:t.indexOf('\ud83e\udd48')===0?1:t.indexOf('\ud83e\udd49')===0?2:3}
+function sc(x){var v=parseFloat(x.score);return isNaN(v)?null:v}
+function cmp(p,r){
+var a=sc(p.a),b=sc(r.a);
+if(a!=null&&b!=null&&a!==b)return b-a;
+if(a!=null&&b==null)return -1;
+if(a==null&&b!=null)return 1;
+return rank(p.a.achievement)-rank(r.a.achievement)||p.i-r.i}
 function fill(body,list){
 body.replaceChildren();
 if(!list.length){body.append(mk('p','achnone','Пока нет достижений за этот сезон'));return}
@@ -59,7 +66,7 @@ var seen={},list=a.filter(function(x){
 if(!x.achievement)return false;
 if(SKIP.test(String(x.achievement)+' '+(x.code||'')+' '+(x.metric_code||'')))return false;
 if(seen[x.achievement])return false;seen[x.achievement]=1;return true});
-list=list.map(function(x,i){return{a:x,i:i}}).sort(function(p,r){return rank(p.a.achievement)-rank(r.a.achievement)||p.i-r.i}).map(function(x){return x.a});
+list=list.map(function(x,i){return{a:x,i:i}}).sort(cmp).map(function(x){return x.a});
 fill(body,list)}).catch(function(){if(pn.isConnected)fill(body,[])})}
 function start(){
 var root=document.getElementById('root');if(!root)return;
