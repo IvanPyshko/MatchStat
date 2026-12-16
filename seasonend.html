@@ -882,7 +882,8 @@
         const byYear = new Map(summaries.map(summary => [String(summary.year), summary]));
         const available = [...byYear.keys()].sort((a, b) => b.localeCompare(a, "ru", { numeric: true }));
         years.replaceChildren(...available.map(year => new Option("Сезон " + year, year)));
-        years.value = byYear.has(params.get("year")) ? params.get("year") : available[0];
+        const wanted = params.get("year") || params.get("season");
+        years.value = byYear.has(wanted) ? wanted : available[0];
         let activeYear = years.value;
 
         async function render(year) {
