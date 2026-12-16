@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07120d">
+<title>Лига Пивных Животов</title>
+<link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="theme.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;min-height:100%;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
+.wrap{min-height:100svh;max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.hero{margin-top:auto;padding-top:56px}
+.title{margin:0 0 28px;font:800 clamp(46px,15vw,88px)/.92 var(--serif);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(100deg,#b9822a 0,#f4d28a 30%,#e0a93b 50%,#f4d28a 70%,#b9822a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+.lbl{font:600 11px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.stack{display:grid;gap:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="brand rv" style="--i:0"><span class="logo"><img src="assets/logo.jpg" alt=""></span><span class="wm">Футбольный клуб<br>с 2020</span></header>
+<section class="hero">
+<h1 class="title rv" style="--i:1">Лига<br>Пивных<br>Животов</h1>
+<p class="lbl rv" style="--i:2">Сезон</p>
+<div class="chips rv" id="chips" style="--i:2"><span class="chip">…</span></div>
+<nav class="stack">
+<a class="btn gold rv" id="bRes" style="--i:3" href="admin.html"><span><small>Матчи и составы</small><b>Результаты матчей</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn rv" id="bStat" style="--i:4" href="index.html"><span><small>Голы, пасы, рейтинг</small><b>Личная статистика</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</nav>
+</section>
+</main>
+<script src="theme.js" data-mode="hero"></script>
+<script>
+var SB='https://jndrxhmlgamzlqcfpqun.supabase.co',KEY='sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO';
+var tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#07120d');tg.setBackgroundColor('#07120d')}catch(e){}}
+var K=new URLSearchParams(location.search).get('k')||'';
+var season=localStorage.getItem('season')||'';
+function link(page){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();return page+(q?'?'+q:'')}
+function links(){document.getElementById('bRes').href=link('admin.html');document.getElementById('bStat').href=link('index.html')}
+function draw(years){
+var box=document.getElementById('chips');box.replaceChildren();
+years.forEach(function(y){var c=document.createElement('button');c.className='chip'+(String(y)===season?' on':'');c.textContent=y;
+c.onclick=function(){season=String(y);localStorage.setItem('season',season);try{tg&&tg.HapticFeedback.selectionChanged()}catch(e){}draw(years);links()};box.append(c)})}
+fetch(SB+'/rest/v1/tours?select=tour_year&order=tour_year.desc&limit=1000',{headers:{apikey:KEY}})
+.then(function(r){if(!r.ok)throw 0;return r.json()})
+.then(function(rows){var ys=[];rows.forEach(function(r){if(ys.indexOf(r.tour_year)<0)ys.push(r.tour_year)});if(!ys.length)throw 0;return ys})
+.catch(function(){return [new Date().getFullYear()]})
+.then(function(ys){if(!ys.map(String).includes(season))season=String(ys[0]);draw(ys);links()});
+links();
+</script>
+</body>
+</html>
