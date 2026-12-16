@@ -100,6 +100,17 @@
       border-radius: 50%;
       font-size: 16px;
     }
+    .brand-copy {
+      display: flex;
+      align-items: baseline;
+      gap: 4px 14px;
+    }
+    .season-caption {
+      color: var(--white);
+      font-size: .85em;
+      letter-spacing: .11em;
+      white-space: nowrap;
+    }
     .season-control {
       position: fixed;
       z-index: 20;
@@ -124,7 +135,7 @@
       font: 600 14px "Oswald", sans-serif;
       letter-spacing: 1.5px;
     }
-    .hero-kicker, .metric-kicker {
+    .metric-kicker {
       margin: 0 0 10px;
       color: var(--gold);
       font: 600 clamp(12px, 1.15vw, 16px) "Oswald", sans-serif;
@@ -178,10 +189,16 @@
       transform: rotate(-8deg);
       clip-path: inset(0 100% 0 0);
     }
-    .slide.active .hero-tag-old::after { animation: cross-out .35s .55s ease-out forwards; }
-    .slide.active .hero-tag-new { animation: write-in .72s .94s ease-out forwards; }
-    @keyframes cross-out { to { transform: rotate(-7deg) scaleX(1); } }
-    @keyframes write-in { to { clip-path: inset(0); } }
+    .slide.active .hero-tag-old::after { animation: cross-out 5.5s ease-out infinite; }
+    .slide.active .hero-tag-new { animation: write-in 5.5s ease-out infinite; }
+    @keyframes cross-out {
+      0%, 10%, 100% { transform: rotate(-7deg) scaleX(0); }
+      17%, 91% { transform: rotate(-7deg) scaleX(1); }
+    }
+    @keyframes write-in {
+      0%, 18%, 100% { clip-path: inset(0 100% 0 0); }
+      32%, 91% { clip-path: inset(0); }
+    }
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -406,7 +423,7 @@
       .summary-card { min-height: 132px; }
       .ranking-grid { grid-template-columns: repeat(2, 1fr); }
       .brand { top: 16px; }
-      .brand span:last-child { display: none; }
+      .brand-copy { flex-direction: column; align-items: start; }
       .season-control { top: 10px; }
     }
     @media (max-width: 520px) {
@@ -428,6 +445,8 @@
       .player-value { font-size: 31px; }
       .player-name { max-width: 150px; margin-top: 5px; font-size: 12px; }
       .season-control select { min-width: 118px; height: 40px; font-size: 12px; }
+      .brand { font-size: 11px; letter-spacing: .1em; gap: 6px; }
+      .brand-mark { width: 27px; height: 27px; font-size: 13px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -438,10 +457,13 @@
   </style>
 </head>
 <body>
-  <div class="brand" aria-label="MatchStat">
-    <span class="brand-mark">MS</span>
-    <span>Лига Пивных Животов</span>
-  </div>
+  <header class="brand">
+    <span class="brand-mark" aria-hidden="true">MS</span>
+    <div class="brand-copy">
+      <span>Лига Пивных Животов</span>
+      <span class="season-caption" id="seasonCaption"></span>
+    </div>
+  </header>
   <div class="season-control">
     <select id="seasonPicker" aria-label="Сезон" hidden></select>
   </div>
@@ -464,10 +486,13 @@
     const headers = { apikey: SUPABASE_KEY };
     const tourWins2026 = new Map([
       ["ad9fd920-2bc5-4c0a-a5a1-75461f8358b6", { value: 16 }],
-      ["31b0574b-81b5-4a29-8511-3e7f8b8d9beb", { value: 15, player_name: "Данил Брандес" }]
+      ["31b0574b-81b5-4a29-8511-3e7f8b8d9beb", { value: 15, player_name: "Данил Брандес" }],
+      ["d9fef22d-fb74-4e92-b79b-3666b7eefd0d", { value: 14 }],
+      ["02269c64-dc85-497e-b2d2-6a1121aef3dc", { value: 12 }]
     ]);
     const params = new URLSearchParams(location.search);
     const years = document.getElementById("seasonPicker");
+    const seasonCaption = document.getElementById("seasonCaption");
     const slidePicker = document.getElementById("slidePicker");
     const presentation = document.getElementById("presentation");
     const progress = document.getElementById("progress");
@@ -524,7 +549,6 @@
       ];
       slide.innerHTML = `
         <div>
-          <p class="hero-kicker">Итоги сезона ${esc(year)}</p>
           <h1 class="hero-title">Сезон <span>${esc(year)}</span></h1>
           <p class="hero-tag" aria-label="Спортсмены пивные">
             <span aria-hidden="true">Спортсмены <span class="hero-tag-edit"><del class="hero-tag-old">Бывшие</del><span class="hero-tag-new">Пивные</span></span></span>
@@ -680,6 +704,7 @@
         async function render(year) {
           const metrics = await loadMetrics(year, photos);
           const slides = [heroSlide(byYear.get(year), year), ...metrics.map(metricSlide)];
+          seasonCaption.textContent = "Итоги сезона " + year;
           presentation.replaceChildren(...slides);
           setupNavigation(slides);
           activeYear = year;
