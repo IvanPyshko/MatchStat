@@ -73,6 +73,7 @@ var D={players:{},teams:{},order:[],tours:[]};
 function pname(id){return D.players[id]||'?'}
 function isOG(id){return D.players[id]==='Автогол'}
 function f1(v){return Number(v).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})}
+function f0(v){return String(Math.round(Number(v)))}
 function fmt(s){var d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})}
 function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='main.html'+(q?'?'+q:'')}
 function teamEl(tag,cls,t,txt){var e=el(tag,cls,txt);e.style.setProperty('--c',t?t.color:'#888');return e}
@@ -104,7 +105,7 @@ var T=D.teams[tid],ids=Object.keys(sqm).filter(function(p){return sqm[p]===tid&&
 var col=teamEl('div','sqt',T),h=teamEl('h4',null,T,T.name+' ');h.append(el('small',null,String(ids.length)));col.append(h);
 var sum=0,n=0;
 ids.forEach(function(p){var row=el('div','pn'),r=rat[p];
-row.append(el('span','pnn',D.players[p]),el('b','pr',r==null?'—':f1(r)));
+row.append(el('span','pnn',D.players[p]),el('b','pr',r==null?'—':f0(r)));
 if(r!=null){sum+=r;n++}
 col.append(row);any=true});
 if(ids.length){var av=el('div','avg');av.append(el('span',null,'Ср. рейтинг'),el('b',null,n?f1(sum/n):'—'));col.append(av)}
