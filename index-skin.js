@@ -55,6 +55,18 @@ row.append(mk('b',null,parts[0]));
 if(parts.length>1)row.append(mk('span',null,parts.slice(1).join(' \u2014 ')));
 body.append(row)})}
 function ttl(p){var t=p.querySelector('.ptitle');return t?t.textContent.trim().toLowerCase():''}
+function sync(side){
+if(!side||!side.isConnected)return;
+var card=document.querySelector('.cardcol'),b=side.querySelector('.achl'),lc=side.querySelector('.lcol'),wide=window.innerWidth>900;
+side.classList.remove('tight');
+if(b)b.style.setProperty('--as',1);
+if(!wide||!card){side.style.height='';return}
+side.style.height=card.offsetHeight+'px';
+if(lc&&lc.scrollHeight>lc.clientHeight+1)side.classList.add('tight');
+if(b){for(var k=1;k>=0.5;k-=0.05){b.style.setProperty('--as',k.toFixed(2));if(b.scrollHeight<=b.clientHeight+1)break}}}
+var cur=null,tmr=null;
+window.addEventListener('resize',function(){clearTimeout(tmr);tmr=setTimeout(function(){sync(cur)},120)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){sync(cur)});
 function mount(){
 var root=document.getElementById('root'),side=root&&root.querySelector('.side');
 if(!side||side.querySelector('.achp'))return;
@@ -68,6 +80,7 @@ var L=mk('div','lcol'),R=mk('div','rcol');
 [score,avg,tot].forEach(function(p){if(p)L.append(p)});
 ps.forEach(function(p){if(!p.parentNode||p.parentNode===side){if(p!==score&&p!==avg&&p!==tot)L.append(p)}});
 R.append(pn);side.append(L,R);side.classList.add('lay');
+cur=side;sync(side);
 who().then(function(pl){
 if(!pl)throw new Error('no player');
 return load(pl,y)}).then(function(a){
@@ -77,7 +90,7 @@ if(!x.achievement)return false;
 if(SKIP.test(String(x.achievement)+' '+(x.code||'')+' '+(x.metric_code||'')))return false;
 if(seen[x.achievement])return false;seen[x.achievement]=1;return true});
 list=list.map(function(x,i){return{a:x,i:i}}).sort(cmp).map(function(x){return x.a});
-fill(body,list)}).catch(function(){if(pn.isConnected)fill(body,[])})}
+fill(body,list);sync(side)}).catch(function(){if(pn.isConnected){fill(body,[]);sync(side)}})}
 function start(){
 var root=document.getElementById('root');if(!root)return;
 new MutationObserver(mount).observe(root,{childList:true});mount()}
