@@ -14,3 +14,7 @@ body{background:transparent!important}
 .rank{background:rgba(10,24,17,.55)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .season-control select,.slide-control select{background-color:rgba(10,24,17,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .status{background:rgba(10,24,17,.7)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.rank{background:transparent!important;box-shadow:none!important;color:#f7dda1!important}
+.rank[aria-label="Место 1"]{background:linear-gradient(135deg,#fbe9ad,#e0a93b 55%,#a87a22)!important;border-color:#f4d28a!important;color:#2a1c04!important;box-shadow:0 6px 18px rgba(224,169,59,.4)!important}
+.rank[aria-label="Место 2"]{background:linear-gradient(135deg,#f4f6f8,#b8c0c8 55%,#858d96)!important;border-color:#e3e8ec!important;color:#1b2126!important;box-shadow:0 6px 18px rgba(200,208,216,.3)!important}
+.rank[aria-label="Место 3"]{background:linear-gradient(135deg,#efb27c,#b8722f 55%,#7a4719)!important;border-color:#e0a070!important;color:#2a1405!important;box-shadow:0 6px 18px rgba(184,114,47,.35)!important}
