@@ -26,13 +26,17 @@ function q(p){return fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY}}).then(functio
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function who(){
 var p=document.getElementById('picker');if(!p)return Promise.resolve(null);
-if(UUID.test(p.value))return q('players?select=id,name&id=eq.'+p.value).then(function(a){return a[0]||null});
-var o=p.options[p.selectedIndex],n=o?o.textContent.trim():'';return Promise.resolve(n?{name:n}:null)}
-function load(pl,y){
-var nm=pl.name.trim();
+var o=p.options[p.selectedIndex],n=o?o.textContent.trim():'';
+if(UUID.test(p.value))return Promise.resolve({id:p.value,name:n});
+if(!n)return Promise.resolve(null);
+return q('players?select=id,name').then(function(a){var f=a.filter(function(x){return x.name.trim()===n})[0]||a.filter(function(x){return n.indexOf(x.name.trim())===0})[0];return f||{name:n}})}
+function viaView(pl,y){
+var nm=(pl.name||'').trim();if(!nm)throw new Error('no name');
 return q('player_achievement_candidates?select=*&player_name=ilike.'+encodeURIComponent('*'+nm+'*')).then(function(a){
-return a.filter(function(r){return String(r.player_name||'').trim()===nm&&(r.year==null||String(r.year)===String(y))})}).catch(function(e){
-if(!pl.id)throw e;
+return a.filter(function(r){return String(r.player_name||'').trim()===nm&&(r.year==null||String(r.year)===String(y))})})}
+function load(pl,y){
+if(!pl.id)return viaView(pl,y);
+return q('player_achievement_cache?select=achievement,code,score&player_id=eq.'+pl.id+'&year=eq.'+encodeURIComponent(y)).catch(function(){return viaView(pl,y)}).catch(function(e){
 return q('achievements?select=achievement,code&player_id=eq.'+pl.id+'&year=eq.'+encodeURIComponent(y))})}
 function rank(t){return t.indexOf('\ud83e\udd47')===0?0:t.indexOf('\ud83e\udd48')===0?1:t.indexOf('\ud83e\udd49')===0?2:3}
 function sc(x){var v=parseFloat(x.score);return isNaN(v)?null:v}
