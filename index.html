@@ -6,37 +6,53 @@
 <title>MatchStat — карточка игрока</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root { --gold1:#f6e7a1; --gold2:#d9b44a; --gold3:#a97c1f; --ink:#3a2a08;
           --green1:#14573f; --green2:#0c3a2a; --green3:#07251a; --shirt-gold:#eeb04a; --mint:#a9d6bd; }
   * { box-sizing:border-box; }
   body {
-    margin:0; min-height:100vh; padding:20px 14px 90px; display:flex; flex-direction:column; align-items:center; gap:22px;
-    background:
-      repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px),
-      repeating-linear-gradient(-45deg, rgba(0,0,0,.14) 0 2px, transparent 2px 9px),
-      radial-gradient(circle at 50% 18%, var(--green1), var(--green2) 55%, var(--green3) 100%) fixed;
-    font-family:'Oswald','Arial Narrow',Impact,sans-serif; color:#fff;
+    margin:0; min-height:100vh; padding-bottom:90px;
+    background:radial-gradient(ellipse at 10% 0%, #174536 0%, transparent 48rem), #081a14;
+    font-family:'Oswald','Arial Narrow',Impact,sans-serif; color:#f5f7f3;
   }
-  .league-title {
-    margin:0; text-align:center; font-size:clamp(20px, 5.5vw, 34px); font-weight:700;
-    letter-spacing:3px; text-transform:uppercase; line-height:1.1;
-    color:var(--shirt-gold);
-    text-shadow:0 2px 0 rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.55);
-    /* как воротник футболки: чёрный с белой полоской */
-    background:#0a0a0a; padding:.45em 1.1em .5em; border-radius:14px;
-    box-shadow:inset 0 -4px 0 #0a0a0a, inset 0 -7px 0 rgba(255,255,255,.92), 0 8px 22px rgba(0,0,0,.45);
+  .page { width:min(calc(100% - 48px), 1220px); margin-inline:auto; }
+  .masthead {
+    display:flex; align-items:center; gap:12px; padding:20px 0;
+    border-bottom:1px solid rgba(182,217,198,.18);
   }
-  .controls {
-    display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
-    gap:10px; width:100%;
+  .brand-mark {
+    display:grid; place-items:center; width:37px; height:37px; flex:none;
+    border:1px solid #c6a75d; border-radius:11px; color:#f5d887; letter-spacing:.08em; font-weight:700;
   }
-  select { font:inherit; padding:9px 12px; border-radius:10px; border:2px solid var(--shirt-gold); background:#0a2a1d; color:var(--gold1); }
-  /* Игрок — шире, чтобы влезло «Имя — Ценность в сезоне NN.N» */
-  #picker { width:min(100%, 460px); }
-  #seasonPicker { width:min(100%, 200px); }
-
-  .wrap { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:28px; width:100%; }
+  .league-title { color:#f2db99; text-transform:uppercase; letter-spacing:.14em; font-size:clamp(12px, 2vw, 15px); font-weight:700; }
+  .toolbar {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(320px, 560px); align-items:end;
+    gap:16px 28px; margin:26px 0 22px;
+  }
+  .page-title {
+    margin:0; font-size:clamp(32px, 4.7vw, 64px); font-weight:700; line-height:1.04;
+    letter-spacing:-.025em; text-transform:uppercase;
+  }
+  .controls { display:grid; grid-template-columns:minmax(0, 1fr) minmax(92px, 126px); gap:10px; }
+  .field { display:grid; gap:6px; min-width:0; color:#b5cfbf; font:700 12px 'Manrope',Arial,sans-serif; }
+  .field-control { position:relative; min-width:0; }
+  .field-control::after {
+    content:""; position:absolute; top:50%; right:15px; width:7px; height:7px;
+    border-right:2px solid #f2db99; border-bottom:2px solid #f2db99;
+    transform:translateY(-70%) rotate(45deg); pointer-events:none;
+  }
+  .field select {
+    width:100%; min-width:0; min-height:46px; padding:0 35px 0 12px;
+    appearance:none; color-scheme:dark; border-radius:11px; border:1px solid #456054;
+    background:#102b20; color:#f5f7f3; font:700 14px 'Manrope',Arial,sans-serif;
+    text-overflow:ellipsis; cursor:pointer;
+  }
+  .field select:hover { border-color:#90a897; }
+  .field select:focus-visible, .dl:focus-visible, #music:focus-visible, #trackLink:focus-visible {
+    outline:2px solid #f2db99; outline-offset:3px;
+  }
+  .wrap { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:16px; }
 
   .card {
     position:relative; font-size:clamp(14px, 4.8vw, 21px); color:var(--ink);
@@ -73,20 +89,25 @@
   .stat span { font-size:.6em; font-weight:400; letter-spacing:.5px; }
   .stat:nth-child(-n+3) { border-right:2px solid rgba(58,42,8,.35); }
 
-  .side { width:min(100%,440px); display:grid; gap:12px; }
-  .panel { background:rgba(4,30,20,.55); border:1px solid rgba(238,176,74,.35); border-radius:16px; padding:16px 18px; backdrop-filter:blur(6px); }
-  .ptitle { font-size:13px; letter-spacing:2px; color:var(--mint); text-transform:uppercase; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
-  .tile + .tile { margin-top:14px; }
-  .trow { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
-  .tl { font-size:16px; letter-spacing:.5px; color:#e6f4ec; display:flex; align-items:center; gap:6px; }
-  .tv { font-size:28px; font-weight:700; color:var(--shirt-gold); }
+  .side { min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .panel { min-width:0; background:#10291f; border:1px solid #2c4b3d; border-radius:16px; padding:clamp(14px, 1.6vw, 22px); }
+  .panel:last-child { grid-column:1 / -1; }
+  .ptitle {
+    display:flex; align-items:center; gap:8px; margin-bottom:12px; padding-bottom:11px;
+    border-bottom:1px solid #335244; color:#f2db99; font-size:17px; font-weight:600;
+    letter-spacing:.07em; text-transform:uppercase;
+  }
+  .tile + .tile { margin-top:11px; }
+  .trow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .tl { font:700 13px/1.3 'Manrope',Arial,sans-serif; color:#e6f4ec; display:flex; align-items:center; gap:6px; }
+  .tv { flex:none; font-size:26px; line-height:1.1; font-weight:700; color:#f5d887; font-variant-numeric:tabular-nums; }
   .tv small { font-size:14px; font-weight:400; color:var(--mint); margin-left:4px; }
-  .bar { height:8px; border-radius:6px; background:rgba(255,255,255,.14); margin-top:6px; overflow:hidden; }
-  .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#b9801f,var(--shirt-gold)); }
-  .totals { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
-  .totals div { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 4px; }
-  .totals b { display:block; font-size:26px; color:var(--shirt-gold); }
-  .totals span { font-size:12px; letter-spacing:1px; color:var(--mint); display:inline-flex; align-items:center; justify-content:center; gap:4px; }
+  .bar { height:5px; border-radius:6px; background:#294137; margin-top:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#b7944e,#f5d887); }
+  .totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; text-align:center; }
+  .totals > div { background:#0a2118; border:1px solid #29483a; border-radius:10px; padding:11px 3px; }
+  .totals b { display:block; margin-bottom:4px; font-size:28px; line-height:1.1; color:#f5d887; }
+  .totals span { font:800 clamp(9px, 1vw, 11px)/1.35 'Manrope',Arial,sans-serif; color:#bccebf; display:inline-flex; align-items:center; justify-content:center; gap:4px; }
 
   .hint { position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .hint > button {
@@ -113,23 +134,21 @@
   .hint.open .tip, .hint:hover .tip { opacity:1; transform:translateX(-50%) translateY(0); }
   @media (hover:none) { .hint:hover .tip { opacity:0; transform:translateX(-50%) translateY(4px); } .hint.open .tip { opacity:1; transform:translateX(-50%) translateY(0); } }
 
-  /* На мобильных оба селекта — на всю ширину */
-  @media (max-width:520px) {
-    #picker, #seasonPicker { width:100%; }
-  }
-
   #music, #trackLink { position:fixed; right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px));
-    height:54px; min-width:54px; border-radius:27px; border:0; background:linear-gradient(135deg,var(--gold1),var(--gold3)); color:var(--ink);
-    font:700 20px 'Oswald',sans-serif; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:0 18px; text-decoration:none; }
+    height:45px; min-width:45px; border-radius:12px; border:1px solid #a98543; background:#192c20; color:#f5d887;
+    font:700 17px 'Oswald',sans-serif; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; padding:0 13px; text-decoration:none; }
   #music[hidden], #trackLink[hidden] { display:none; }
   #music.on { animation:pulse 1.6s infinite; }
   @keyframes pulse { 50% { box-shadow:0 0 0 10px rgba(246,231,161,.18), 0 6px 18px rgba(0,0,0,.45); } }
   /* Кнопка «Скачать PDF» под карточкой */
-  .cardcol { display:flex; flex-direction:column; align-items:center; gap:16px; flex:none; }
-  .dl { font:700 16px 'Oswald','Arial Narrow',sans-serif; letter-spacing:1.5px; text-transform:uppercase;
-    padding:12px 28px; border:0; border-radius:27px; cursor:pointer; color:var(--ink);
-    background:linear-gradient(135deg,var(--gold1),var(--gold3)); box-shadow:0 6px 18px rgba(0,0,0,.45); }
-  .dl:hover { filter:brightness(1.06); }
+  .cardcol {
+    display:flex; flex-direction:column; align-items:center; gap:16px; padding:20px 18px 16px;
+    border:1px solid #345546; border-radius:20px;
+    background:radial-gradient(ellipse at 50% 32%, #2b5844, transparent 74%), #10281e;
+  }
+  .dl { font:800 13px 'Manrope',Arial,sans-serif; padding:11px 18px; min-height:42px;
+    border:1px solid #bd9f5a; border-radius:10px; cursor:pointer; color:#f2db99; background:#10291f; }
+  .dl:hover { background:#234133; }
   .dl:disabled { opacity:.7; cursor:progress; }
 
   /* Невидимый лист A4 (794×1123 px) — с него делается PDF: только карточка на тёмно-зелёном фоне */
@@ -144,15 +163,52 @@
   }
   .pdf-sheet .card { font-size:35px; }
   .err { color:#ffb4b4; max-width:420px; text-align:center; font-family:Arial,sans-serif; }
+  .loading, .err { grid-column:1 / -1; margin:12px auto; }
+  .loading { color:#b5cfbf; font:600 14px 'Manrope',Arial,sans-serif; }
+  @media (max-width:1000px) {
+    .side { grid-template-columns:1fr; }
+  }
+  @media (max-width:760px) {
+    .page { width:min(calc(100% - 28px), 560px); }
+    .toolbar, .wrap { grid-template-columns:minmax(0,1fr); }
+    .toolbar { margin-top:20px; }
+    .side { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:520px) {
+    .page { width:calc(100% - 8px); }
+    .masthead, .toolbar { margin-inline:8px; }
+    .side { margin-inline:8px; grid-template-columns:1fr; }
+    .cardcol { padding-inline:0; }
+    .field select { font-size:16px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #music.on { animation:none; }
+  }
 </style>
 </head>
 <body>
-  <h1 class="league-title">Лига Пивных Животов</h1>
-  <div class="controls">
-    <select id="picker" aria-label="Игрок"></select>
-    <select id="seasonPicker" aria-label="Сезон"></select>
+  <div class="page">
+    <header class="masthead">
+      <span class="brand-mark" aria-hidden="true">MS</span>
+      <span class="league-title">Лига Пивных Животов</span>
+    </header>
+    <main>
+      <div class="toolbar">
+        <h1 class="page-title">Карточка игрока</h1>
+        <div class="controls">
+          <label class="field">
+            Игрок
+            <span class="field-control"><select id="picker"></select></span>
+          </label>
+          <label class="field">
+            Сезон
+            <span class="field-control"><select id="seasonPicker"></select></span>
+          </label>
+        </div>
+      </div>
+      <div class="wrap" id="root"><p class="loading" role="status">Загружаем карточку игрока…</p></div>
+    </main>
   </div>
-  <div class="wrap" id="root"></div>
   <button id="music" hidden aria-label="Музыка">♪</button>
   <a id="trackLink" hidden target="_blank" rel="noopener">♪ Трек</a>
 
