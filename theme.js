@@ -1,7 +1,7 @@
 (function(){
 var s=document.currentScript,mode=(s&&s.dataset.mode)||'dim',pick=+((s&&s.dataset.pick)||0);
 var imgs=[
-{src:'assets/bg/bg1.JPG',o:'50% 50%',s:1.12},
+{src:'assets/bg/bg1.JPG',o:'50% 0%',s:1.05},
 {src:'assets/bg/bg2.JPG',o:'50% 50%',s:1.12},
 {src:'assets/bg/bg3.JPG',o:'50% 50%',s:1.12},
 {src:'assets/bg/bg4.JPG',o:'50% 50%',s:1.12},
