@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07120d">
+<title>Лига Пивных Животов — матчи</title>
+<link rel="icon" href="assets/logo.PNG">
+<link rel="stylesheet" href="theme.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--ink);text-decoration:none;font:600 14px var(--sans)}
+h1{margin:0 0 6px;font:800 clamp(34px,10vw,52px)/1 var(--serif);text-transform:uppercase;background:linear-gradient(100deg,#b9822a,#f4d28a 40%,#e0a93b 60%,#b9822a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 0 18px;color:var(--mute);font-size:14px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);margin:0 0 12px;overflow:hidden}
+.th{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 20px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.th b{font:700 22px var(--serif)}
+.th span{color:var(--mute);font-size:14px}
+.tb{display:none;padding:0 14px 14px}
+.card.open .tb{display:block}
+.sec{font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);margin:14px 4px 8px}
+.m{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;margin-bottom:10px}
+.sc{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.sc .t{font:600 14px var(--sans);color:var(--c)}
+.sc .n{font:800 34px var(--serif);letter-spacing:.02em}
+.gk{font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.g{border-left:3px solid var(--c);padding:2px 0 2px 10px;margin-top:6px;font-size:14px}
+.g i{color:var(--mute);font-style:normal}
+.sq{display:grid;gap:12px}
+.sqt{border-left:3px solid var(--c);padding-left:12px}
+.sqt h4{margin:0 0 6px;color:var(--c);font:700 14px var(--sans)}
+.pls{display:flex;flex-wrap:wrap;gap:6px}
+.pl{padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px}
+.msg{color:var(--mute);padding:8px 6px}
+.hint{font-size:12px;color:var(--mute);margin:10px 4px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top rv" style="--i:0">
+<a class="pill" id="back" href="main.html">← Назад</a>
+<span class="brand"><span class="logo sm"><img src="assets/logo.PNG" alt=""></span></span>
+</header>
+<h1 class="rv" style="--i:1">Матчи</h1>
+<p class="sub rv" style="--i:1">Туры, результаты и составы</p>
+<div class="chips rv" id="chips" style="--i:2"></div>
+<div id="list" style="margin-top:14px"><p class="msg">Загрузка…</p></div>
+</main>
+<script src="theme.js" data-mode="dim" data-pick="1"></script>
+<script>
+var SB='https://jndrxhmlgamzlqcfpqun.supabase.co',KEY='sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO';
+var tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#07120d');tg.setBackgroundColor('#07120d')}catch(e){}}
+var $=function(id){return document.getElementById(id)};
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function get(q){return fetch(SB+'/rest/v1/'+q,{headers:{apikey:KEY}}).then(function(r){if(!r.ok)throw new Error('Ошибка загрузки ('+r.status+')');return r.json()})}
+var qs=new URLSearchParams(location.search),K=qs.get('k')||'';
+var season=qs.get('season')||localStorage.getItem('season')||'';
+var D={players:{},teams:{},order:[],tours:[]};
+function pname(id){return D.players[id]||'?'}
+function isOG(id){return D.players[id]==='Автогол'}
+function fmt(s){var d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})}
+function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='main.html'+(q?'?'+q:'')}
+function teamEl(tag,cls,t,txt){var e=el(tag,cls,txt);e.style.setProperty('--c',t?t.color:'#888');return e}
+function renderTour(body,t,sqm,ms,gs){
+body.replaceChildren();
+body.append(el('div','sec','Матчи'));
+if(!ms.length)body.append(el('p','msg','Матчей в этом туре нет'));
+ms.forEach(function(m){
+var H=D.teams[m.home_team_id],A=D.teams[m.away_team_id];
+if(!H||!A)return;
+var mg=gs.filter(function(g){return g.match_id===m.id});
+var sh=mg.filter(function(g){return g.team_id===H.id}).length,sa=mg.filter(function(g){return g.team_id===A.id}).length;
+var card=el('div','m'),sc=el('div','sc');
+var l=teamEl('div','t',H,H.name);if(m.goalkeeper_home)l.append(el('div','gk','В: '+pname(m.goalkeeper_home)));
+var r=teamEl('div','t',A,A.name);if(m.goalkeeper_away)r.append(el('div','gk','В: '+pname(m.goalkeeper_away)));
+sc.append(l,el('div','n',sh+' : '+sa),r);card.append(sc);
+mg.forEach(function(g){
+var T=D.teams[g.team_id],row=teamEl('div','g',T);
+var who=isOG(g.scorer_id)?'Автогол':pname(g.scorer_id)+((sqm[g.scorer_id]&&sqm[g.scorer_id]!==g.team_id)?' 🔄':'');
+row.append('⚽ '+who);
+if(g.assist_id){var a=el('i',null,' · пас: '+pname(g.assist_id)+((sqm[g.assist_id]&&sqm[g.assist_id]!==g.team_id)?' 🔄':''));row.append(a)}
+card.append(row)});
+body.append(card)});
+body.append(el('div','sec','Составы'));
+var sq=el('div','sq'),any=false;
+D.order.forEach(function(tid){
+var T=D.teams[tid],ids=Object.keys(sqm).filter(function(p){return sqm[p]===tid&&D.players[p]}).sort(function(a,b){return D.players[a].localeCompare(D.players[b],'ru')});
+if(!ids.length)return;any=true;
+var b=teamEl('div','sqt',T);b.append(teamEl('h4',null,T,T.name+' · '+ids.length));
+var pl=el('div','pls');ids.forEach(function(p){pl.append(el('span','pl',D.players[p]))});b.append(pl);sq.append(b)});
+body.append(any?sq:el('p','msg','Составы не внесены'));
+if(ms.length)body.append(el('div','hint','🔄 — игрок выступал за другую команду (замена)'))}
+function loadTour(t,body){
+body.replaceChildren(el('p','msg','Загрузка…'));
+return Promise.all([get('tour_squads?tour_id=eq.'+t.id+'&select=player_id,team_id'),get('matches?tour_id=eq.'+t.id+'&select=*&order=created_at')]).then(function(r){
+var sqm={};r[0].forEach(function(x){sqm[x.player_id]=x.team_id});var ms=r[1];
+return (ms.length?get('goals?match_id=in.('+ms.map(function(m){return m.id}).join(',')+')&select=*&order=created_at'):Promise.resolve([])).then(function(gs){renderTour(body,t,sqm,ms,gs)})
+}).catch(function(e){body.replaceChildren(el('p','msg',e.message))})}
+function showSeason(){
+var list=$('list');list.replaceChildren();setBack();
+var ts=D.tours.filter(function(t){return String(t.tour_year)===season});
+if(!ts.length){list.append(el('p','msg','В этом сезоне туров пока нет'));return}
+ts.forEach(function(t,i){
+var card=el('div','card rv'),head=el('button','th'),body=el('div','tb'),loaded=false;
+head.style.setProperty('--i',i);
+head.append(el('b',null,'Тур '+t.tour_number),el('span',null,fmt(t.played_on)));
+function toggle(){card.classList.toggle('open');if(card.classList.contains('open')&&!loaded){loaded=true;loadTour(t,body)}}
+head.onclick=toggle;card.append(head,body);list.append(card);
+if(i===0)toggle()})}
+function showChips(){
+var box=$('chips');box.replaceChildren();
+var ys=[];D.tours.forEach(function(t){if(ys.indexOf(t.tour_year)<0)ys.push(t.tour_year)});
+if(!ys.map(String).includes(season))season=String(ys[0]||'');
+ys.forEach(function(y){var c=el('button','chip'+(String(y)===season?' on':''),y);
+c.onclick=function(){season=String(y);localStorage.setItem('season',season);showChips();showSeason()};box.append(c)})}
+Promise.all([get('players?select=id,name'),get('teams?select=id,code,name,color'),get('tours?select=id,tour_year,tour_number,played_on&order=played_on.desc&limit=1000')]).then(function(r){
+r[0].forEach(function(p){D.players[p.id]=p.name.trim()});
+['blue','red','green'].forEach(function(c){var t=r[1].filter(function(x){return x.code===c})[0];if(t){D.teams[t.id]=t;D.order.push(t.id)}});
+r[1].forEach(function(t){D.teams[t.id]=D.teams[t.id]||t});
+D.tours=r[2];showChips();showSeason()}).catch(function(e){$('list').replaceChildren(el('p','msg',e.message))});
+setBack();
+</script>
+</body>
+</html>

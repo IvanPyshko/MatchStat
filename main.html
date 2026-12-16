@@ -28,7 +28,7 @@ html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans)
 <p class="lbl rv" style="--i:2">Сезон</p>
 <div class="chips rv" id="chips" style="--i:2"><span class="chip">…</span></div>
 <nav class="stack">
-<a class="btn gold rv" id="bRes" style="--i:3" href="admin.html"><span><small>Матчи и составы</small><b>Результаты матчей</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn gold rv" id="bRes" style="--i:3" href="matchesarchive.html"><span><small>Матчи и составы</small><b>Результаты матчей</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 <a class="btn rv" id="bStat" style="--i:4" href="index.html"><span><small>Голы, пасы, рейтинг</small><b>Личная статистика</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 </nav>
 </section>
@@ -37,11 +37,12 @@ html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans)
 <script>
 var SB='https://jndrxhmlgamzlqcfpqun.supabase.co',KEY='sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO';
 var tg=window.Telegram&&Telegram.WebApp;
+var inTg=!!(tg&&tg.initData);
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#07120d');tg.setBackgroundColor('#07120d')}catch(e){}}
 var K=new URLSearchParams(location.search).get('k')||'';
 var season=localStorage.getItem('season')||'';
 function link(page){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();return page+(q?'?'+q:'')}
-function links(){document.getElementById('bRes').href=link('admin.html');document.getElementById('bStat').href=link('index.html')}
+function links(){document.getElementById('bRes').href=link(inTg?'admin.html':'matchesarchive.html');document.getElementById('bStat').href=link('index.html')}
 function draw(years){
 var box=document.getElementById('chips');box.replaceChildren();
 years.forEach(function(y){var c=document.createElement('button');c.className='chip'+(String(y)===season?' on':'');c.textContent=y;
