@@ -41,12 +41,12 @@
   .card {
     position:relative; font-size:clamp(14px, 4.8vw, 21px); color:var(--ink);
     width:20em; height:30.6em; padding:1.5em 1.5em; flex:none;
-    background:linear-gradient(155deg,var(--gold1) 0%,var(--gold2) 45%,var(--gold3) 100%);
+    background:
+      repeating-linear-gradient(115deg,rgba(255,255,255,.18) 0 2px,transparent 2px 26px),
+      linear-gradient(155deg,var(--gold1) 0%,var(--gold2) 45%,var(--gold3) 100%);
     clip-path:polygon(50% 0,88% 4.2%,100% 7.6%,100% 95%,50% 100%,0 95%,0 7.6%,12% 4.2%);
     filter:drop-shadow(0 12px 24px rgba(0,0,0,.5));
   }
-  .card::before { content:""; position:absolute; inset:0; pointer-events:none;
-    background:repeating-linear-gradient(115deg,rgba(255,255,255,.18) 0 2px,transparent 2px 26px); }
   .top { display:flex; height:11.4em; position:relative; }
   .left { width:5.25em; padding-top:.8em; text-align:center; }
   .rating { font-size:3.4em; font-weight:700; line-height:1; }
