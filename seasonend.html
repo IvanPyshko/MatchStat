@@ -420,7 +420,11 @@
     }
     .scoring-slide .metric-title { font-size: clamp(32px, 4.5vw, 62px); }
     .scoring-guide { display: grid; gap: clamp(10px, 1.4vh, 16px); max-width: 1200px; }
-    .scoring-byline { margin: 8px 0 0; color: var(--gold-light); font-weight: 700; }
+    .scoring-byline {
+      margin: 8px 0 0;
+      color: var(--gold-light);
+      font: 600 clamp(20px, 2.5vw, 34px)/1.15 "Oswald", sans-serif;
+    }
     .scoring-panel {
       padding: clamp(12px, 1.55vw, 22px);
       border: 1px solid rgba(232,189,90,.25);
@@ -443,7 +447,11 @@
     .scoring-component { padding: 10px 13px; border-radius: 10px; background: rgba(255,255,255,.055); }
     .scoring-component strong { color: var(--gold-light); }
     .scoring-component p + p { margin-top: 4px; }
-    .scoring-panel .scoring-rating { margin-top: 10px; }
+    .scoring-breakdown { font-size: clamp(15px, 1.5vw, 21px); }
+    .scoring-breakdown h3 { font-size: clamp(22px, 2vw, 30px); }
+    .scoring-rating { margin-top: 10px; }
+    .scoring-rating p + p { margin-top: 4px; }
+    .scoring-rating strong { color: var(--gold-light); }
     .scoring-result { border-color: var(--gold-dark); }
     .scoring-slide.active .scoring-step {
       animation: scoring-reveal .42s ease-out both;
@@ -704,11 +712,14 @@
       }
       const { player, best } = example;
       const number = value => esc(formatNumber(value, 2));
+      const whole = value => esc(formatNumber(value));
+      const pointsShare = 60 * Math.min(1, player.points / player.played_tours / 3);
+      const goalsShare = best > 0 ? 40 * player.goal_assists / player.played_tours / best : 0;
       slide.innerHTML = `
         <div class="scoring-guide">
           <header>
             <h2 class="metric-title">${title}</h2>
-            <p class="scoring-byline">${esc(player.player_name)}</p>
+            <p class="scoring-byline">На примере Евгения Обухова</p>
           </header>
           <section class="scoring-panel scoring-step" style="--step:0">
             <h3>1. Считаем «гол + пас» за тур</h3>
@@ -723,7 +734,7 @@
               <span><strong>${number(player.avg_goal_assists_per_tour)}</strong> в среднем за тур</span>
             </p>
           </section>
-          <section class="scoring-panel scoring-step" style="--step:2">
+          <section class="scoring-panel scoring-breakdown scoring-step" style="--step:2">
             <h3>2. Собираем рейтинг из двух частей</h3>
             <div class="scoring-components">
               <div class="scoring-component">
@@ -732,12 +743,17 @@
               </div>
               <div class="scoring-component scoring-step" style="--step:3">
                 <p><strong>40% — голы и передачи</strong></p>
-                <p>У Жени <strong>${number(player.avg_goal_assists_per_tour)} за тур</strong>. Лучший средний показатель в лиге — ${number(best)}.</p>
+                <p>У Жени <strong>${number(player.avg_goal_assists_per_tour)} из ${number(best)}</strong> за тур. ${number(best)} — лучший средний показатель в лиге.</p>
               </div>
             </div>
-            <p class="scoring-flow scoring-rating scoring-step" style="--step:4">
-              <span>Получается рейтинг <strong>${number(player.rating)}</strong> из 100</span>
-            </p>
+            <div class="scoring-rating scoring-step" style="--step:4">
+              <p>${number(player.avg_points_per_tour)} из 3 дают примерно <strong>${whole(pointsShare)} из 60</strong>. ${number(player.avg_goal_assists_per_tour)} из ${number(best)} дают примерно <strong>${whole(goalsShare)} из 40</strong>.</p>
+              <p>Складываем — около ${whole(pointsShare + goalsShare)} из 100. Система переводит эту оценку на шкалу рейтинга. У Жени получается <strong>${number(player.rating)} из 100</strong>.</p>
+            </div>
+          </section>
+          <section class="scoring-panel scoring-step" style="--step:6">
+            <h3>4. Как считаем рейтинг вратарей</h3>
+            <p>Вместо «гол + пас» берём среднее число сухих матчей за тур. Голы и передачи тоже учитываются, но с меньшим весом.</p>
           </section>
           <section class="scoring-panel scoring-result scoring-step" style="--step:5">
             <h3>3. Смотрим вклад за весь сезон</h3>
