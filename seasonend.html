@@ -418,6 +418,45 @@
       overflow-wrap: anywhere;
       text-wrap: wrap;
     }
+    .scoring-slide .metric-title { font-size: clamp(32px, 4.5vw, 62px); }
+    .scoring-guide { display: grid; gap: clamp(10px, 1.4vh, 16px); max-width: 1200px; }
+    .scoring-byline { margin: 8px 0 0; color: var(--gold-light); font-weight: 700; }
+    .scoring-panel {
+      padding: clamp(12px, 1.55vw, 22px);
+      border: 1px solid rgba(232,189,90,.25);
+      border-radius: 16px;
+      background: rgba(6,29,22,.72);
+    }
+    .scoring-panel h3 { margin: 0 0 8px; font: 600 clamp(17px, 1.6vw, 23px) "Oswald", sans-serif; }
+    .scoring-panel p { margin: 0; line-height: 1.35; color: var(--white); }
+    .scoring-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      font-size: clamp(14px, 1.55vw, 23px);
+    }
+    .scoring-flow strong { color: var(--gold-light); font: 700 1.35em/1 "Oswald", sans-serif; }
+    .scoring-flow span { white-space: nowrap; }
+    .scoring-flow + .scoring-flow { margin-top: 9px; }
+    .scoring-components { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .scoring-component { padding: 10px 13px; border-radius: 10px; background: rgba(255,255,255,.055); }
+    .scoring-component strong { color: var(--gold-light); }
+    .scoring-component p + p { margin-top: 4px; }
+    .scoring-panel .scoring-rating { margin-top: 10px; }
+    .scoring-result { border-color: var(--gold-dark); }
+    .scoring-slide.active .scoring-step {
+      animation: scoring-reveal .42s ease-out both;
+      animation-delay: calc(var(--step) * .65s);
+    }
+    @keyframes scoring-reveal {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 600px) {
+      .scoring-components { grid-template-columns: 1fr; }
+      .scoring-flow { gap: 5px 8px; }
+    }
     .slide-control {
       position: fixed;
       z-index: 20;
@@ -500,6 +539,7 @@
       .player-card, .summary-card { opacity: 1; transform: none; animation: none !important; }
       .slide.active .hero-tag-old::after { animation: none; transform: rotate(-7deg); }
       .slide.active .hero-tag-new { animation: none; clip-path: none; }
+      .scoring-slide.active .scoring-step { animation: none; }
     }
   </style>
 </head>
@@ -530,6 +570,7 @@
     const SUPABASE_URL = "https://jndrxhmlgamzlqcfpqun.supabase.co";
     const SUPABASE_KEY = "sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO";
     const PHOTO_ROOT = SUPABASE_URL + "/storage/v1/object/public/player-photos/";
+    const scoringExamplePlayer = "a5fea609-6969-4888-a875-3e48906850be";
     const headers = { apikey: SUPABASE_KEY };
     const tourWins2026 = new Map([
       ["ad9fd920-2bc5-4c0a-a5a1-75461f8358b6", { value: 16 }],
@@ -625,6 +666,87 @@
             </div>
           </div>
           ${rankingMarkup(metric.metric_code, cards)}
+        </div>`;
+      return slide;
+    }
+
+    async function loadScoringExample(year) {
+      const [players, best] = await Promise.all([
+        api("player_overall_stats", {
+          select: "player_name,played_tours,points,goals,assists,goal_assists,avg_goal_assists_per_tour,avg_points_per_tour,rating,productivity_value",
+          player_id: "eq." + scoringExamplePlayer,
+          year: "eq." + year,
+          limit: 1
+        }),
+        api("player_overall_stats", {
+          select: "avg_goal_assists_per_tour",
+          is_goalkeeper: "eq.false",
+          year: "eq." + year,
+          order: "avg_goal_assists_per_tour.desc.nullslast",
+          limit: 1
+        })
+      ]);
+      return players[0] && best[0] ? { player: players[0], best: best[0].avg_goal_assists_per_tour } : null;
+    }
+
+    function scoringSlide(example, totalTours) {
+      const slide = document.createElement("section");
+      slide.className = "slide scoring-slide";
+      const title = "Как считаются рейтинг и ценность";
+      if (!example) {
+        slide.innerHTML = `
+          <div>
+            <h2 class="metric-title">${title}</h2>
+            <p class="hero-subtitle">Очки команды дают 60% оценки, а голы и передачи — 40%. Ценность учитывает рейтинг и число сыгранных туров.</p>
+            <p class="hero-subtitle">Статистика для примера пока недоступна.</p>
+          </div>`;
+        return slide;
+      }
+      const { player, best } = example;
+      const number = value => esc(formatNumber(value, 2));
+      slide.innerHTML = `
+        <div class="scoring-guide">
+          <header>
+            <h2 class="metric-title">${title}</h2>
+            <p class="scoring-byline">${esc(player.player_name)}</p>
+          </header>
+          <section class="scoring-panel scoring-step" style="--step:0">
+            <h3>1. Считаем «гол + пас» за тур</h3>
+            <p class="scoring-flow">
+              <span><strong>${number(player.goals)}</strong> голов</span><span>+</span>
+              <span><strong>${number(player.assists)}</strong> передач</span><span>=</span>
+              <span><strong>${number(player.goal_assists)}</strong> всего</span>
+            </p>
+            <p class="scoring-flow scoring-step" style="--step:1">
+              <span><strong>${number(player.goal_assists)}</strong> делим на</span>
+              <span><strong>${number(player.played_tours)}</strong> сыгранных туров</span><span>→</span>
+              <span><strong>${number(player.avg_goal_assists_per_tour)}</strong> в среднем за тур</span>
+            </p>
+          </section>
+          <section class="scoring-panel scoring-step" style="--step:2">
+            <h3>2. Собираем рейтинг из двух частей</h3>
+            <div class="scoring-components">
+              <div class="scoring-component">
+                <p><strong>60% — очки команды</strong></p>
+                <p>${number(player.points)} очков за ${number(player.played_tours)} туров — это <strong>${number(player.avg_points_per_tour)} из 3</strong> возможных за тур.</p>
+              </div>
+              <div class="scoring-component scoring-step" style="--step:3">
+                <p><strong>40% — голы и передачи</strong></p>
+                <p>У Жени <strong>${number(player.avg_goal_assists_per_tour)} за тур</strong>. Лучший средний показатель в лиге — ${number(best)}.</p>
+              </div>
+            </div>
+            <p class="scoring-flow scoring-rating scoring-step" style="--step:4">
+              <span>Получается рейтинг <strong>${number(player.rating)}</strong> из 100</span>
+            </p>
+          </section>
+          <section class="scoring-panel scoring-result scoring-step" style="--step:5">
+            <h3>3. Смотрим вклад за весь сезон</h3>
+            <p class="scoring-flow">
+              <span>Рейтинг <strong>${number(player.rating)}</strong></span>
+              <span>с учётом <strong>${number(player.played_tours)} из ${number(totalTours)}</strong> туров</span><span>→</span>
+              <span>ценность <strong>${number(player.productivity_value)}</strong></span>
+            </p>
+          </section>
         </div>`;
       return slide;
     }
@@ -754,8 +876,14 @@
         let activeYear = years.value;
 
         async function render(year) {
-          const metrics = await loadMetrics(year, photos);
-          const slides = [heroSlide(byYear.get(year), year), ...metrics.map(metricSlide)];
+          const summary = byYear.get(year);
+          const [metrics, example] = await Promise.all([
+            loadMetrics(year, photos),
+            year === "2026" ? loadScoringExample(year).catch(() => null) : null
+          ]);
+          const slides = [heroSlide(summary, year)];
+          if (year === "2026") slides.push(scoringSlide(example, summary.tours));
+          slides.push(...metrics.map(metricSlide));
           seasonCaption.textContent = "Итоги сезона " + year;
           presentation.replaceChildren(...slides);
           setupNavigation(slides);
