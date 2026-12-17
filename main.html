@@ -18,6 +18,21 @@ html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans)
 .stack{display:grid;gap:10px;margin-top:16px}
 .btn{padding:16px 20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 32px rgba(0,0,0,.28)}
 .btn.gold{background:linear-gradient(135deg,rgba(244,210,138,.24),rgba(224,169,59,.07));color:var(--cream);border:1px solid rgba(244,210,138,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 36px rgba(224,169,59,.18)}
+/* Билет «Записаться на игру»: кремовая карточка с вырезами и отрывным корешком; раздела пока нет */
+.ticket{display:block;width:100%;margin:0 0 22px;padding:0;border:0;background:none;font:inherit;text-align:left;color:#2a1c05;cursor:default;filter:drop-shadow(0 14px 26px rgba(0,0,0,.42));transition:transform .25s}
+.ticket:active{transform:scale(.985)}
+@media (hover:hover){.ticket:hover{transform:translateY(-2px)}}
+.ticket:focus-visible{outline:2px solid var(--gold2);outline-offset:4px;border-radius:18px}
+.t-body{display:flex;align-items:stretch;min-height:68px;background:linear-gradient(135deg,#f7efdc,#ecdfc0);border-radius:16px;-webkit-mask-image:radial-gradient(circle 9px at calc(100% - 112px) 0,#0000 97%,#000),radial-gradient(circle 9px at calc(100% - 112px) 100%,#0000 97%,#000),radial-gradient(circle 9px at 0 50%,#0000 97%,#000),radial-gradient(circle 9px at 100% 50%,#0000 97%,#000);mask-image:radial-gradient(circle 9px at calc(100% - 112px) 0,#0000 97%,#000),radial-gradient(circle 9px at calc(100% - 112px) 100%,#0000 97%,#000),radial-gradient(circle 9px at 0 50%,#0000 97%,#000),radial-gradient(circle 9px at 100% 50%,#0000 97%,#000);-webkit-mask-composite:source-in,source-in,source-in;mask-composite:intersect,intersect,intersect}
+.t-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:14px 18px 14px 22px}
+.t-main small{display:block;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+.t-main b{font:700 21px/1.1 var(--serif)}
+.t-stub{flex:none;width:112px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;border-left:2px dashed rgba(42,28,5,.32);background:repeating-linear-gradient(135deg,rgba(122,84,16,.09) 0 6px,transparent 6px 12px);font:700 10px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#7a5410;white-space:nowrap}
+.t-stub i{width:8px;height:8px;border-radius:50%;background:#c98a14;box-shadow:0 0 0 0 rgba(201,138,20,.5);animation:tdot 2.4s ease-out infinite}
+@keyframes tdot{0%{box-shadow:0 0 0 0 rgba(201,138,20,.5)}70%,100%{box-shadow:0 0 0 9px rgba(201,138,20,0)}}
+.ticket.nudge .t-body{animation:tnudge .4s}
+@keyframes tnudge{20%{transform:translateX(-5px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
+@media (max-height:740px){.title{font-size:clamp(34px,10vw,56px);margin-bottom:14px}.ticket{margin-bottom:14px}.t-body{min-height:60px}.stack{margin-top:10px}}
 </style>
 </head>
 <body>
@@ -25,6 +40,7 @@ html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans)
 <header class="brand rv" style="--i:0"><span class="logo"><img src="assets/logo.PNG" alt=""></span><span class="wm">Лига Пивных Животов</span></header>
 <section class="hero">
 <h1 class="title rv" style="--i:1">Лига<br>Пивных<br>Животов</h1>
+<button type="button" class="ticket rv" id="bJoin" style="--i:2" aria-disabled="true"><span class="t-body"><span class="t-main"><small>Запись на тур</small><b>Записаться на игру</b></span><span class="t-stub"><i aria-hidden="true"></i>В разработке</span></span></button>
 <p class="lbl rv" style="--i:2">Сезон</p>
 <div class="chips rv" id="chips" style="--i:2"><span class="chip">…</span></div>
 <nav class="stack">
@@ -49,6 +65,8 @@ function draw(years){
 var box=document.getElementById('chips');box.replaceChildren();
 years.forEach(function(y){var c=document.createElement('button');c.className='chip'+(String(y)===season?' on':'');c.textContent=y;
 c.onclick=function(){season=String(y);localStorage.setItem('season',season);try{tg&&tg.HapticFeedback.selectionChanged()}catch(e){}draw(years);links()};box.append(c)})}
+var join=document.getElementById('bJoin');
+join.addEventListener('click',function(){join.classList.remove('nudge');void join.offsetWidth;join.classList.add('nudge');try{tg&&tg.HapticFeedback.notificationOccurred('warning')}catch(e){}});
 fetch(SB+'/rest/v1/tours?select=tour_year&order=tour_year.desc&limit=1000',{headers:{apikey:KEY}})
 .then(function(r){if(!r.ok)throw 0;return r.json()})
 .then(function(rows){var ys=[];rows.forEach(function(r){if(ys.indexOf(r.tour_year)<0)ys.push(r.tour_year)});if(!ys.length)throw 0;return ys})
