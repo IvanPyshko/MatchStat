@@ -5,6 +5,9 @@ var small=['bgsmall1.jpg','bgsmall2.jpg','bgsmall3.jpg','bgsmall4.jpg','bgsmall5
 var big=['bgbig1.jpg','bgbig2.jpg','bgbig3.jpg','bgbig4.jpg','bgbig6.jpg','bgbig8.jpg'];
 var imgs=(mobile?small:big).map(function(f){return{src:'assets/bg/'+f,o:'50% 50%',s:1}});
 var list=mode==='hero'?imgs:[imgs[pick%imgs.length]];
+if(/Firefox\//.test(navigator.userAgent)){var ff=document.createElement('style');
+ff.textContent='*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.grain{mix-blend-mode:normal!important;opacity:.08!important}.bg img{transform:translate3d(0,0,0) scale(var(--s,1))!important}.bg img.on{transform:translate3d(0,0,0) scale(calc(var(--s,1)*1.08))!important}';
+document.head.append(ff)}
 var bg=document.createElement('div');bg.className='bg '+mode;
 var grain=document.createElement('div');grain.className='grain';
 var els=list.map(function(m,i){var im=new Image();im.alt='';im.decoding='async';
