@@ -15,7 +15,7 @@ body{background:transparent!important}
 .wm{font:700 11px/1.2 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--gold2)}
 .rv{opacity:0;transform:translateY(16px);animation:rv .9s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*110ms)}
 @keyframes rv{to{opacity:1;transform:none}}
-.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 22px;border-radius:24px;text-decoration:none;color:var(--ink);background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);transition:transform .25s,border-color .25s}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 22px;border-radius:24px;text-decoration:none;color:var(--ink);background:rgba(10,24,17,.54);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);transition:transform .25s,border-color .25s}
 .btn small{display:block;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
 .btn b{font:700 21px/1.1 var(--serif)}
 .btn svg{flex:none;width:26px;height:26px;transition:transform .3s}
@@ -23,7 +23,7 @@ body{background:transparent!important}
 @keyframes sheen{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 .btn:active{transform:scale(.985)}
 .btn:hover svg{transform:translateX(4px)}
-.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#b9822a);color:#2a1c05;border-color:transparent;box-shadow:0 14px 40px rgba(224,169,59,.28)}
+.btn.gold{background:linear-gradient(135deg,rgba(244,210,138,.92),rgba(224,169,59,.92) 55%,rgba(185,130,42,.92));color:#2a1c05;border-color:transparent;box-shadow:0 14px 40px rgba(224,169,59,.28)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(10,24,17,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font:600 15px var(--sans);cursor:pointer;transition:background .25s,color .25s}
