@@ -2,8 +2,13 @@
 var s=document.currentScript,mode=(s&&s.dataset.mode)||'dim',pick=+((s&&s.dataset.pick)||0);
 var mobile=matchMedia('(max-width:820px), (pointer:coarse) and (orientation:portrait)').matches;
 var small=['bgsmall1.jpg','bgsmall2.jpg','bgsmall3.jpg','bgsmall4.jpg','bgsmall5.jpg','bgsmall6.jpg','bgsmall7.jpg','bgsmall8.jpg','bgsmall9.jpg'];
-var big=['bg1.jpg','bg2.jpg','bg3.jpg','bg4.jpg','bg5.jpg'];
-var imgs=(mobile?small:big).map(function(f){return{src:'assets/bg/'+f,o:'50% 50%',s:1}});
+var big=[
+{src:'assets/bg/bg1.JPG',o:'50% 0%',s:1.05},
+{src:'assets/bg/bg2.JPG',o:'50% 50%',s:1.12},
+{src:'assets/bg/bg3.JPG',o:'50% 50%',s:1.12},
+{src:'assets/bg/bg4.JPG',o:'50% 50%',s:1.12},
+{src:'assets/bg/bg5.JPG',o:'50% 50%',s:1.12}];
+var imgs=mobile?small.map(function(f){return{src:'assets/bg/'+f,o:'50% 50%',s:1}}):big;
 var list=mode==='hero'?imgs:[imgs[pick%imgs.length]];
 var bg=document.createElement('div');bg.className='bg '+mode;
 var grain=document.createElement('div');grain.className='grain';
