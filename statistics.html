@@ -86,7 +86,8 @@ var COLS=[
 {k:'avg_goal_assists_per_tour',t:'Г+П/тур',d:2,g:'В среднем за тур'},
 {k:'avg_dry_per_tour',t:'Сухие/тур',d:2,g:'В среднем за тур'}];
 var BY={};COLS.forEach(function(c){BY[c.k]=c});
-// В таблицу попадают игроки, чьё посещение не ниже MIN_SHARE от лучшего посещения сезона.
+// В таблицу попадают игроки, чьё посещение не ниже MIN_SHARE от лучшего посещения сезона,
+// плюс игроки из таблицы achievement_extra_players за этот сезон (независимо от посещения).
 // MIN_SHARE = 9/39: в 2026 у лучшего 39 туров, порог — 9 туров (≈23,1% от лучшего).
 var MIN_SHARE=9/39;
 var S={sort:'productivity_value',dir:-1};
@@ -123,8 +124,9 @@ function render(){
 var box=$('tw');
 var best=Math.max.apply(null,rows.map(function(r){return num(r.attendance_pct)||0}).concat([0]));
 var cut=best*MIN_SHARE-1e-9;
-var list=rows.filter(function(r){return (num(r.attendance_pct)||0)>=cut}).sort(cmp);
-$('cut').textContent=best?'В таблице игроки с посещением от '+fmt(best*MIN_SHARE,1)+'% (лучшее посещение сезона — '+fmt(best,1)+'%).':'';
+var list=rows.filter(function(r){return r.extra||(num(r.attendance_pct)||0)>=cut}).sort(cmp);
+var nx=list.filter(function(r){return r.extra&&(num(r.attendance_pct)||0)<cut}).length;
+$('cut').textContent=best?'В таблице игроки с посещением от '+fmt(best*MIN_SHARE,1)+'% (лучшее посещение сезона — '+fmt(best,1)+'%)'+(nx?' и игроки из списка ачивок с меньшим посещением.':'.'):'';
 if(!list.length){box.replaceChildren(el('p','msg','За этот сезон данных нет'));return}
 var cols=COLS;
 var tb=el('table'),hd=el('thead');
@@ -151,8 +153,12 @@ function load(){
 var y=season;
 if(CACHE[y]){rows=CACHE[y];render();return}
 $('tw').replaceChildren(el('p','msg','Загрузка…'));
-get('player_overall_stats?select=player_id,player_name,is_goalkeeper,'+COLS.map(function(c){return c.k}).join(',')+(y?'&year=eq.'+encodeURIComponent(y):''))
-.then(function(d){d.forEach(function(r){r.player_name=String(r.player_name||'?').trim()});CACHE[y]=d;if(y===season){rows=d;render()}})
+var yq=y?'&year=eq.'+encodeURIComponent(y):'';
+Promise.all([
+get('player_overall_stats?select=player_id,player_name,is_goalkeeper,'+COLS.map(function(c){return c.k}).join(',')+yq),
+get('achievement_extra_players?select=player_id'+yq).catch(function(){return []})])
+.then(function(a){var d=a[0],ex={};a[1].forEach(function(r){ex[r.player_id]=1});
+d.forEach(function(r){r.player_name=String(r.player_name||'?').trim();r.extra=!!ex[r.player_id]});CACHE[y]=d;if(y===season){rows=d;render()}})
 .catch(function(e){if(y===season)$('tw').replaceChildren(el('p','msg',e.message||'Ошибка загрузки'))})}
 
 setBack();
