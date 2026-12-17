@@ -232,6 +232,11 @@ async function api(path, opts) {
   return r.json();
 }
 
+// В списке игроков остаются те, чьё посещение не ниже MIN_SHARE от лучшего посещения сезона (как на statistics.html),
+// плюс игроки из таблицы achievement_extra_players за этот сезон.
+// MIN_SHARE = 9/39: в 2026 у лучшего 39 туров, порог — 9 туров (≈23,1% от лучшего).
+const MIN_SHARE = 9 / 39;
+
 // ===== Игроки + посещаемость + рейтинг за сезон =====
 async function getPlayersWithAttendance(year) {
   const players = await api("players?select=id,name");
@@ -243,6 +248,13 @@ async function getPlayersWithAttendance(year) {
   } catch (e) {
     stats = await api("player_overall_stats?select=player_id,attendance_pct,rating,productivity_value");
   }
+
+  // игроки, которых нужно показывать независимо от порога посещения
+  let extra = new Set();
+  try {
+    const ex = await api(`achievement_extra_players?select=player_id${yearQ}`);
+    extra = new Set(ex.map(r => r.player_id));
+  } catch (e) {}
 
   const acc = {};
   for (const r of stats) {
@@ -264,8 +276,13 @@ async function getPlayersWithAttendance(year) {
     };
   });
 
+  // ограничение как на сводной статистике + исключения из achievement_extra_players
+  const best = Math.max(0, ...list.map(p => p.att || 0));
+  const cut = best * MIN_SHARE - 1e-9;
+  const shown = best ? list.filter(p => extra.has(p.id) || (p.att || 0) >= cut) : list;
+
   // сортировка по «Ценности в сезоне» (productivity_value) по убыванию
-  list.sort((a, b) => {
+  shown.sort((a, b) => {
     const av = a.value == null ? -Infinity : a.value;
     const bv = b.value == null ? -Infinity : b.value;
     if (bv !== av) return bv - av;
@@ -275,7 +292,7 @@ async function getPlayersWithAttendance(year) {
     return a.name.localeCompare(b.name, "ru");
   });
 
-  return list;
+  return shown;
 }
 
 async function getSeasons() {
