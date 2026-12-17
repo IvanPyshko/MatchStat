@@ -6,7 +6,7 @@ var big=['bgbig1.jpg','bgbig2.jpg','bgbig3.jpg','bgbig4.jpg','bgbig6.jpg','bgbig
 var imgs=(mobile?small:big).map(function(f){return{src:'assets/bg/'+f,o:'50% 50%',s:1}});
 var list=mode==='hero'?imgs:[imgs[pick%imgs.length]];
 if(/Firefox\//.test(navigator.userAgent)){var ff=document.createElement('style');
-ff.textContent='*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.grain{mix-blend-mode:normal!important;opacity:.08!important}.bg img{transform:translate3d(0,0,0) scale(var(--s,1))!important}.bg img.on{transform:translate3d(0,0,0) scale(calc(var(--s,1)*1.08))!important}';
+ff.textContent='*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.grain{mix-blend-mode:normal!important;opacity:.08!important}.bg img{inset:auto!important;left:-4%!important;top:-4%!important;width:108%!important;height:108%!important;transform:translate3d(0,0,0) scale(calc(var(--s,1)/1.08))!important;will-change:transform,opacity!important}.bg img.on{transform:translate3d(0,0,0) scale(var(--s,1))!important}';
 document.head.append(ff)}
 var bg=document.createElement('div');bg.className='bg '+mode;
 var grain=document.createElement('div');grain.className='grain';
