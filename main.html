@@ -30,7 +30,8 @@ html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans)
 <nav class="stack">
 <a class="btn gold rv" id="bRes" style="--i:3" href="matchesarchive.html"><span><small>Матчи и составы</small><b>Результаты матчей</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 <a class="btn rv" id="bStat" style="--i:4" href="index.html"><span><small>Голы, пасы, рейтинг</small><b>Личная статистика</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-<a class="btn rv" id="bSeason" style="--i:5" href="seasonend.html"><span><small>Итоги и рекорды</small><b>Итоги сезона</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn rv" id="bTable" style="--i:5" href="statistics.html"><span><small>Все игроки, сортировка</small><b>Сводная статистика</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn rv" id="bSeason" style="--i:6" href="seasonend.html"><span><small>Итоги и рекорды</small><b>Итоги сезона</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 </nav>
 </section>
 </main>
@@ -43,7 +44,7 @@ if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#07120d');tg.setBackgroundC
 var K=new URLSearchParams(location.search).get('k')||'';
 var season=localStorage.getItem('season')||'';
 function link(page){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();return page+(q?'?'+q:'')}
-function links(){document.getElementById('bRes').href=link(inTg?'admin.html':'matchesarchive.html');document.getElementById('bStat').href=link('index.html');document.getElementById('bSeason').href=link('seasonend.html')}
+function links(){document.getElementById('bRes').href=link(inTg?'admin.html':'matchesarchive.html');document.getElementById('bStat').href=link('index.html');document.getElementById('bTable').href=link('statistics.html');document.getElementById('bSeason').href=link('seasonend.html')}
 function draw(years){
 var box=document.getElementById('chips');box.replaceChildren();
 years.forEach(function(y){var c=document.createElement('button');c.className='chip'+(String(y)===season?' on':'');c.textContent=y;

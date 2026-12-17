@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07120d">
+<title>Лига Пивных Животов — сводная статистика</title>
+<link rel="icon" href="assets/logo.PNG">
+<link rel="stylesheet" href="theme.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1320px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+h1{margin:0 0 6px;font:800 clamp(30px,9vw,52px)/1 var(--serif);text-transform:uppercase;background:linear-gradient(100deg,#b9822a,#f4d28a 40%,#e0a93b 60%,#b9822a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 0 18px;color:var(--mute);font-size:14px}
+.lbl{font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:14px 2px 8px}
+.chips{flex-wrap:wrap;overflow:visible}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto}
+.chip{padding:8px 15px;font-size:14px}
+.chip.sm{padding:7px 13px;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end}
+.bar>div{min-width:0}
+.card{margin-top:16px;background:var(--glass);border:1px solid var(--line);border-radius:22px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);overflow:hidden}
+.tw{overflow:auto;max-height:calc(100vh - 120px);max-height:calc(100svh - 120px);-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.08)}
+thead th{position:sticky;top:0;z-index:2;background:#13261c;color:var(--gold2);font:600 12px/1.2 var(--sans);letter-spacing:.02em;cursor:pointer;user-select:none;-webkit-user-select:none;vertical-align:bottom;border-bottom:1px solid var(--line)}
+thead th:hover{color:var(--cream)}
+thead th .ar{display:inline-block;width:10px;margin-left:3px;opacity:.35;font-size:10px}
+thead th.on{color:var(--cream);background:#1c3527}
+thead th.on .ar{opacity:1;color:var(--gold2)}
+td{font:600 14px var(--sans)}
+td.on{color:var(--gold2);font-weight:700;background:rgba(244,210,138,.07)}
+.c-rk,.c-pl{position:sticky;z-index:1;background:#0d1d15;text-align:left}
+thead .c-rk,thead .c-pl{z-index:3;background:#13261c}
+.c-rk{left:0;width:34px;min-width:34px;color:var(--mute);font-weight:600;text-align:right;padding-right:6px}
+.c-pl{left:50px;max-width:200px;overflow:hidden;text-overflow:ellipsis;font-weight:600;border-right:1px solid var(--line)}
+tbody tr:hover td{background:rgba(244,210,138,.06)}
+tbody tr:hover .c-rk,tbody tr:hover .c-pl{background:#163024}
+tbody tr.top1 .c-rk{color:#f4d28a}tbody tr.top2 .c-rk{color:#d9dde2}tbody tr.top3 .c-rk{color:#d39a63}
+.gk{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mute);font:600 10px var(--sans);letter-spacing:.05em;vertical-align:1px}
+.grp th{position:static;cursor:default;background:#0f2017;color:var(--mute);font:600 10px var(--sans);letter-spacing:.18em;text-transform:uppercase;text-align:center;padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.06)}
+.grp th.g+th.g,.bl{border-left:1px solid rgba(244,210,138,.14)}
+.one td:not(.c-rk):not(.c-pl),.one th:not(.c-rk):not(.c-pl){font-size:16px}
+.one table{width:auto;min-width:100%}
+.one .c-pl{max-width:none;width:100%}
+.msg{color:var(--mute);padding:18px}
+.hint{font-size:12px;color:var(--mute);margin:10px 4px 0}
+@media (max-width:600px){.chips:not(.scroll){flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-right:16px}.bar{gap:0 14px}.lbl{margin:12px 2px 6px}.sub{margin-bottom:8px}th,td{padding:9px 7px}td{font-size:13px}.c-pl{left:42px;max-width:132px}.c-rk{width:28px;min-width:28px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top rv" style="--i:0">
+<a class="brand" id="back" href="main.html" aria-label="На главную"><span class="logo"><img src="assets/logo.PNG" alt=""></span></a>
+</header>
+<h1 class="rv" style="--i:1">Сводная статистика</h1>
+<p class="sub rv" style="--i:1">Выберите показатель или нажмите на заголовок столбца, чтобы отсортировать</p>
+<div class="rv" style="--i:2">
+<p class="lbl">Сезон</p>
+<div class="chips scroll" id="seasons"></div>
+<p class="lbl">Показатель</p>
+<div class="chips" id="metrics"></div>
+<div class="bar">
+<div><p class="lbl">Игроки</p><div class="chips" id="roles"></div></div>
+<div><p class="lbl">Сыграно туров</p><div class="chips" id="mins"></div></div>
+</div>
+</div>
+<div class="card rv" style="--i:3"><div class="tw" id="tw"><p class="msg">Загрузка…</p></div></div>
+<p class="hint">Ценность в сезоне — рейтинг с учётом посещения. Сухой матч — матч без пропущенных голов. «/тур» — среднее за сыгранный тур. ВР — вратарь.</p>
+</main>
+<script src="theme.js" data-mode="dim" data-pick="2"></script>
+<script>
+var SB='https://jndrxhmlgamzlqcfpqun.supabase.co',KEY='sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO';
+var tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#07120d');tg.setBackgroundColor('#07120d')}catch(e){}}
+var $=function(id){return document.getElementById(id)};
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function get(q){return fetch(SB+'/rest/v1/'+q,{headers:{apikey:KEY}}).then(function(r){if(!r.ok)throw new Error('Ошибка загрузки ('+r.status+')');return r.json()})}
+var qs=new URLSearchParams(location.search),K=qs.get('k')||'';
+var season=qs.get('season')||localStorage.getItem('season')||'';
+
+// Столбцы вьюхи player_overall_stats. d — знаков после запятой, g — группа в шапке
+var COLS=[
+{k:'rating',t:'Рейтинг',d:0,g:'Оценка'},
+{k:'productivity_value',t:'Ценность',d:1,g:'Оценка'},
+{k:'played_tours',t:'Туры',d:0,g:'Посещение'},
+{k:'attendance_pct',t:'Посещ., %',d:1,g:'Посещение'},
+{k:'points',t:'Очки',d:0,g:'Всего'},
+{k:'goals',t:'Голы',d:0,g:'Всего'},
+{k:'assists',t:'Пасы',d:0,g:'Всего'},
+{k:'goal_assists',t:'Г+П',d:0,g:'Всего'},
+{k:'gk_dry_matches',t:'Сухие',d:0,g:'Всего'},
+{k:'avg_points_per_tour',t:'Очки/тур',d:2,g:'В среднем за тур'},
+{k:'avg_goals_per_tour',t:'Голы/тур',d:2,g:'В среднем за тур'},
+{k:'avg_assists_per_tour',t:'Пасы/тур',d:2,g:'В среднем за тур'},
+{k:'avg_goal_assists_per_tour',t:'Г+П/тур',d:2,g:'В среднем за тур'},
+{k:'avg_dry_per_tour',t:'Сухие/тур',d:2,g:'В среднем за тур'}];
+var BY={};COLS.forEach(function(c){BY[c.k]=c});
+var ROLES=[['all','Все'],['field','Полевые'],['gk','Вратари']];
+var MINS=[[0,'Любое'],[5,'от 5'],[9,'от 9'],[15,'от 15']];
+
+var S={metric:qs.get('metric')||'',sort:'productivity_value',dir:-1,role:'all',min:0};
+if(S.metric&&!BY[S.metric])S.metric='';
+if(S.metric)S.sort=S.metric;
+var CACHE={},rows=[];
+
+function num(v){return v==null||v===''?null:Number(v)}
+function fmt(v,d){v=num(v);if(v==null||isNaN(v))return '—';return v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='main.html'+(q?'?'+q:'')}
+function haptic(){try{tg&&tg.HapticFeedback.selectionChanged()}catch(e){}}
+
+function chipRow(box,items,cur,on,cls){
+box.replaceChildren();
+items.forEach(function(it){var b=el('button','chip'+(cls?' '+cls:'')+(String(it[0])===String(cur)?' on':''),it[1]);
+b.type='button';b.onclick=function(){haptic();on(it[0])};box.append(b)})}
+
+function drawControls(){
+chipRow($('metrics'),[['','Вся таблица']].concat(COLS.map(function(c){return [c.k,c.t]})),S.metric,function(k){
+S.metric=k;if(k){S.sort=k;S.dir=-1}drawControls();render();
+var p=new URLSearchParams(location.search);if(k)p.set('metric',k);else p.delete('metric');history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''))},'sm');
+chipRow($('roles'),ROLES,S.role,function(k){S.role=k;drawControls();render()},'sm');
+chipRow($('mins'),MINS,S.min,function(k){S.min=k;drawControls();render()},'sm')}
+
+function drawSeasons(ys){
+chipRow($('seasons'),ys.map(function(y){return [y,y]}),season,function(y){
+season=String(y);localStorage.setItem('season',season);setBack();drawSeasons(ys);load()})}
+
+function cmp(a,b){
+var x=num(a[S.sort]),y=num(b[S.sort]);
+if(x==null&&y==null)return a.player_name.localeCompare(b.player_name,'ru');
+if(x==null)return 1;if(y==null)return -1;
+return (x-y)*S.dir||(num(b.productivity_value)||0)-(num(a.productivity_value)||0)||a.player_name.localeCompare(b.player_name,'ru')}
+
+function th(c,first){
+var h=el('th',(S.sort===c.k?'on':'')+(first?' bl':''),c.t);
+h.append(el('span','ar',S.sort===c.k?(S.dir<0?'▼':'▲'):'▼'));
+h.title='Сортировать: '+c.t;
+h.onclick=function(){if(S.sort===c.k)S.dir=-S.dir;else{S.sort=c.k;S.dir=-1}haptic();render()};
+return h}
+
+function render(){
+var box=$('tw');
+var list=rows.filter(function(r){
+if(S.role==='gk'&&!r.is_goalkeeper)return false;
+if(S.role==='field'&&r.is_goalkeeper)return false;
+return (num(r.played_tours)||0)>=S.min}).sort(cmp);
+if(!list.length){box.replaceChildren(el('p','msg',rows.length?'Нет игроков под выбранные условия':'За этот сезон данных нет'));return}
+var cols=S.metric?[BY[S.metric]]:COLS;
+if(S.metric&&S.metric!=='played_tours')cols=cols.concat([BY.played_tours]);
+box.classList.toggle('one',!!S.metric);
+var tb=el('table'),hd=el('thead');
+if(!S.metric){var gr=el('tr','grp');gr.append(el('th','c-rk',''),el('th','c-pl',''));
+var groups=[];cols.forEach(function(c){var g=groups[groups.length-1];if(g&&g.n===c.g)g.s++;else groups.push({n:c.g,s:1})});
+groups.forEach(function(g){var h=el('th','g',g.n);h.colSpan=g.s;gr.append(h)});hd.append(gr)}
+var hr=el('tr');
+var hrk=el('th','c-rk','#');hrk.style.cursor='default';
+var hpl=el('th','c-pl'+(S.sort==='player_name'?' on':''),'Игрок');
+hpl.onclick=function(){if(S.sort==='player_name')S.dir=-S.dir;else{S.sort='player_name';S.dir=1}render()};
+hr.append(hrk,hpl);
+cols.forEach(function(c,i){hr.append(th(c,!S.metric&&i>0&&cols[i-1].g!==c.g))});
+hd.append(hr);tb.append(hd);
+var bd=el('tbody'),rank=0,prev;
+list.forEach(function(r,i){
+var v=S.sort==='player_name'?null:num(r[S.sort]);
+if(i===0||v!==prev||v==null)rank=i+1;prev=v;
+var tr=el('tr',rank<=3&&v!=null?'top'+rank:'');
+var nm=el('td','c-pl',r.player_name);nm.title=r.player_name;
+if(r.is_goalkeeper)nm.append(el('span','gk','ВР'));
+tr.append(el('td','c-rk',v==null&&S.sort!=='player_name'?'—':String(S.sort==='player_name'?i+1:rank)),nm);
+cols.forEach(function(c,j){tr.append(el('td',(S.sort===c.k?'on':'')+(!S.metric&&j>0&&cols[j-1].g!==c.g?' bl':''),fmt(r[c.k],c.d)))});
+bd.append(tr)});
+tb.append(bd);box.replaceChildren(tb)}
+
+function load(){
+var y=season;
+if(CACHE[y]){rows=CACHE[y];render();return}
+$('tw').replaceChildren(el('p','msg','Загрузка…'));
+get('player_overall_stats?select=player_id,player_name,is_goalkeeper,'+COLS.map(function(c){return c.k}).join(',')+(y?'&year=eq.'+encodeURIComponent(y):''))
+.then(function(d){d.forEach(function(r){r.player_name=String(r.player_name||'?').trim()});CACHE[y]=d;if(y===season){rows=d;render()}})
+.catch(function(e){if(y===season)$('tw').replaceChildren(el('p','msg',e.message||'Ошибка загрузки'))})}
+
+drawControls();setBack();
+get('tours?select=tour_year&order=tour_year.desc&limit=1000')
+.then(function(rs){var ys=[];rs.forEach(function(r){var y=String(r.tour_year);if(r.tour_year!=null&&ys.indexOf(y)<0)ys.push(y)});if(!ys.length)throw 0;return ys})
+.catch(function(){return [season||String(new Date().getFullYear())]})
+.then(function(ys){if(ys.indexOf(season)<0)season=ys[0];setBack();drawSeasons(ys);load()});
+</script>
+</body>
+</html>
