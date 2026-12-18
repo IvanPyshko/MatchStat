@@ -60,7 +60,7 @@ h1{margin:0 0 6px;font:800 clamp(34px,10vw,52px)/1 var(--serif);text-transform:u
 <body>
 <main class="wrap">
 <header class="top rv" style="--i:0">
-<a class="brand" id="back" href="main.html" aria-label="На главную"><span class="logo"><img src="assets/logo.PNG" alt=""></span></a>
+<a class="brand" id="back" href="index.html" aria-label="На главную"><span class="logo"><img src="assets/logo.PNG" alt=""></span></a>
 </header>
 <h1 class="rv" style="--i:1">Матчи</h1>
 <p class="sub rv" style="--i:1">Туры, результаты и составы</p>
@@ -83,7 +83,7 @@ function isOG(id){return D.players[id]==='Автогол'}
 function f1(v){return Number(v).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})}
 function f0(v){return String(Math.round(Number(v)))}
 function fmt(s){var d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})}
-function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='main.html'+(q?'?'+q:'')}
+function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='index.html'+(q?'?'+q:'')}
 function teamEl(tag,cls,t,txt){var e=el(tag,cls,txt);e.style.setProperty('--c',t?t.color:'#888');return e}
 function fillMatches(pane,sqm,ms,gs){
 if(!ms.length)pane.append(el('p','msg','Матчей в этом туре нет'));
