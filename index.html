@@ -2,217 +2,77 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MatchStat — карточка игрока</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07120d">
+<title>Лига Пивных Животов</title>
+<link rel="icon" href="assets/logo.PNG">
+<link rel="stylesheet" href="theme.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root { --gold1:#f6e7a1; --gold2:#d9b44a; --gold3:#a97c1f; --ink:#3a2a08;
-          --green1:#14573f; --green2:#0c3a2a; --green3:#07251a; --shirt-gold:#eeb04a; --mint:#a9d6bd; }
-  * { box-sizing:border-box; }
-  body {
-    margin:0; min-height:100vh; padding-bottom:90px;
-    background:radial-gradient(ellipse at 10% 0%, #174536 0%, transparent 48rem), #081a14;
-    font-family:'Oswald','Arial Narrow',Impact,sans-serif; color:#f5f7f3;
-  }
-  .page { width:min(calc(100% - 48px), 1220px); margin-inline:auto; }
-  .masthead {
-    display:flex; align-items:center; gap:12px; padding:20px 0;
-    border-bottom:1px solid rgba(182,217,198,.18);
-  }
-  .brand-mark {
-    display:grid; place-items:center; width:37px; height:37px; flex:none;
-    border:1px solid #c6a75d; border-radius:11px; color:#f5d887; letter-spacing:.08em; font-weight:700;
-  }
-  .league-title { color:#f2db99; text-transform:uppercase; letter-spacing:.14em; font-size:clamp(12px, 2vw, 15px); font-weight:700; }
-  .toolbar {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(320px, 560px); align-items:end;
-    gap:16px 28px; margin:26px 0 22px;
-  }
-  .page-title {
-    margin:0; font-size:clamp(32px, 4.7vw, 64px); font-weight:700; line-height:1.04;
-    letter-spacing:-.025em; text-transform:uppercase;
-  }
-  .controls { display:grid; grid-template-columns:minmax(0, 1fr) minmax(92px, 126px); gap:10px; }
-  .field { display:grid; gap:6px; min-width:0; color:#b5cfbf; font:700 12px 'Manrope',Arial,sans-serif; }
-  .field-control { position:relative; min-width:0; }
-  .field-control::after {
-    content:""; position:absolute; top:50%; right:15px; width:7px; height:7px;
-    border-right:2px solid #f2db99; border-bottom:2px solid #f2db99;
-    transform:translateY(-70%) rotate(45deg); pointer-events:none;
-  }
-  .field select {
-    width:100%; min-width:0; min-height:46px; padding:0 35px 0 12px;
-    appearance:none; color-scheme:dark; border-radius:11px; border:1px solid #456054;
-    background:#102b20; color:#f5f7f3; font:700 14px 'Manrope',Arial,sans-serif;
-    text-overflow:ellipsis; cursor:pointer;
-  }
-  .field select:hover { border-color:#90a897; }
-  .field select:focus-visible, .dl:focus-visible, #music:focus-visible, #trackLink:focus-visible {
-    outline:2px solid #f2db99; outline-offset:3px;
-  }
-  .wrap { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:16px; }
-
-  .card {
-    position:relative; font-size:clamp(14px, 4.8vw, 21px); color:var(--ink);
-    width:20em; height:30.6em; padding:1.5em 1.5em; flex:none;
-    background:
-      repeating-linear-gradient(115deg,rgba(255,255,255,.18) 0 2px,transparent 2px 26px),
-      linear-gradient(155deg,var(--gold1) 0%,var(--gold2) 45%,var(--gold3) 100%);
-    clip-path:polygon(50% 0,88% 4.2%,100% 7.6%,100% 95%,50% 100%,0 95%,0 7.6%,12% 4.2%);
-    filter:drop-shadow(0 12px 24px rgba(0,0,0,.5));
-  }
-  .top { display:flex; height:11.4em; position:relative; }
-  .left { width:5.25em; padding-top:.8em; text-align:center; }
-  .rating { font-size:3.4em; font-weight:700; line-height:1; }
-  .rl { font-size:.75em; letter-spacing:2px; font-weight:600; }
-  .prod2 { margin-top:.5em; border-top:2px solid rgba(58,42,8,.45); padding-top:.4em; }
-  .prod2 .rl { letter-spacing:1px; line-height:1.1; }
-  .photo { position:absolute; right:-.25em; bottom:0; width:11.2em; height:11.2em; display:flex; align-items:flex-end; justify-content:center; }
-  .photo img { max-width:100%; max-height:100%; object-fit:contain; object-position:bottom; }
-  .ph { font-size:5.6em; opacity:.35; }
-  .namebox { height:2.4em; margin-top:.4em; display:flex; align-items:center; justify-content:center; overflow:hidden;
-    border-bottom:2px solid rgba(58,42,8,.45); }
-  .nm { display:inline-block; white-space:nowrap; font-size:1.7em; font-weight:700; text-transform:uppercase; letter-spacing:1px; line-height:1.1; }
-  .league { margin-top:.35em; text-align:center; font-size:.8em; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--ink); }
-  .season {
-    margin-top:.2em; text-align:center; font-size:.8em; font-weight:400;
-    letter-spacing:2px; text-transform:uppercase; color:var(--ink); opacity:.8;
-  }
-  .ach { margin-top:.35em; text-align:center; color:var(--ink); }
-  .ach b { display:block; font-size:.86em; font-weight:700; line-height:1.2; }
-  .ach span { display:block; font-size:.7em; font-weight:600; line-height:1.2; opacity:.85; margin-top:.15em;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .stats { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3,auto); grid-auto-flow:column; gap:.35em .6em; padding:.5em .6em 0; border-top:2px solid rgba(58,42,8,.3); margin-top:.35em; }
-  .stat { display:flex; align-items:baseline; gap:.4em; font-size:1.3em; font-weight:700; white-space:nowrap; }
-  .stat span { font-size:.6em; font-weight:400; letter-spacing:.5px; }
-  .stat:nth-child(-n+3) { border-right:2px solid rgba(58,42,8,.35); }
-
-  .side { min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-  .panel { min-width:0; background:#10291f; border:1px solid #2c4b3d; border-radius:16px; padding:clamp(14px, 1.6vw, 22px); }
-  .panel:last-child { grid-column:1 / -1; }
-  .ptitle {
-    display:flex; align-items:center; gap:8px; margin-bottom:12px; padding-bottom:11px;
-    border-bottom:1px solid #335244; color:#f2db99; font-size:17px; font-weight:600;
-    letter-spacing:.07em; text-transform:uppercase;
-  }
-  .tile + .tile { margin-top:11px; }
-  .trow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  .tl { font:700 13px/1.3 'Manrope',Arial,sans-serif; color:#e6f4ec; display:flex; align-items:center; gap:6px; }
-  .tv { flex:none; font-size:26px; line-height:1.1; font-weight:700; color:#f5d887; font-variant-numeric:tabular-nums; }
-  .tv small { font-size:14px; font-weight:400; color:var(--mint); margin-left:4px; }
-  .bar { height:5px; border-radius:6px; background:#294137; margin-top:8px; overflow:hidden; }
-  .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#b7944e,#f5d887); }
-  .totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; text-align:center; }
-  .totals > div { background:#0a2118; border:1px solid #29483a; border-radius:10px; padding:11px 3px; }
-  .totals b { display:block; margin-bottom:4px; font-size:28px; line-height:1.1; color:#f5d887; }
-  .totals span { font:800 clamp(9px, 1vw, 11px)/1.35 'Manrope',Arial,sans-serif; color:#bccebf; display:inline-flex; align-items:center; justify-content:center; gap:4px; }
-
-  .hint { position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; }
-  .hint > button {
-    all:unset; box-sizing:border-box; width:16px; height:16px; border-radius:50%;
-    display:inline-flex; align-items:center; justify-content:center;
-    font:700 11px/1 'Oswald',sans-serif; color:#07251a;
-    background:rgba(169,214,189,.7);
-    cursor:pointer; user-select:none;
-    transition:background .15s, color .15s;
-  }
-  .hint > button:hover, .hint > button:focus-visible { background:var(--gold1); color:var(--ink); outline:none; }
-  .hint .tip {
-    position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%) translateY(4px);
-    min-width:180px; max-width:260px; padding:8px 10px; border-radius:10px;
-    background:#07251a; color:#eaf6ef; font-size:12.5px; font-weight:400; line-height:1.35; letter-spacing:.2px;
-    box-shadow:0 8px 22px rgba(0,0,0,.5); border:1px solid rgba(246,231,161,.25);
-    opacity:0; pointer-events:none; transition:opacity .15s, transform .15s;
-    z-index:20; white-space:normal; text-align:left;
-  }
-  .hint .tip::after {
-    content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%);
-    border:6px solid transparent; border-top-color:#07251a;
-  }
-  .hint.open .tip, .hint:hover .tip { opacity:1; transform:translateX(-50%) translateY(0); }
-  @media (hover:none) { .hint:hover .tip { opacity:0; transform:translateX(-50%) translateY(4px); } .hint.open .tip { opacity:1; transform:translateX(-50%) translateY(0); } }
-
-  #music, #trackLink { position:fixed; right:calc(16px + env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px));
-    height:45px; min-width:45px; border-radius:12px; border:1px solid #a98543; background:#192c20; color:#f5d887;
-    font:700 17px 'Oswald',sans-serif; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; padding:0 13px; text-decoration:none; }
-  #music[hidden], #trackLink[hidden] { display:none; }
-  #music.on { animation:pulse 1.6s infinite; }
-  @keyframes pulse { 50% { box-shadow:0 0 0 10px rgba(246,231,161,.18), 0 6px 18px rgba(0,0,0,.45); } }
-  /* Кнопка «Скачать PDF» под карточкой */
-  .cardcol {
-    display:flex; flex-direction:column; align-items:center; gap:16px; padding:20px 18px 16px;
-    border:1px solid #345546; border-radius:20px;
-    background:radial-gradient(ellipse at 50% 32%, #2b5844, transparent 74%), #10281e;
-  }
-  .dl { font:800 13px 'Manrope',Arial,sans-serif; padding:11px 18px; min-height:42px;
-    border:1px solid #bd9f5a; border-radius:10px; cursor:pointer; color:#f2db99; background:#10291f; }
-  .dl:hover { background:#234133; }
-  .dl:disabled { opacity:.7; cursor:progress; }
-
-  /* Невидимый лист A4 (794×1123 px) — с него делается PDF: только карточка на тёмно-зелёном фоне */
-  .pdf-holder { position:fixed; left:-10000px; top:0; width:794px; height:1123px; overflow:hidden; pointer-events:none; }
-  .pdf-sheet {
-    width:794px; height:1123px; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    overflow:hidden; color:#fff; font-family:'Oswald','Arial Narrow',Impact,sans-serif;
-    background:
-      repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px),
-      repeating-linear-gradient(-45deg, rgba(0,0,0,.14) 0 2px, transparent 2px 9px),
-      radial-gradient(circle at 50% 50%, var(--green1), var(--green2) 55%, var(--green3) 100%);
-  }
-  .pdf-sheet .card { font-size:35px; }
-  .err { color:#ffb4b4; max-width:420px; text-align:center; font-family:Arial,sans-serif; }
-  .loading, .err { grid-column:1 / -1; margin:12px auto; }
-  .loading { color:#b5cfbf; font:600 14px 'Manrope',Arial,sans-serif; }
-  @media (max-width:1000px) {
-    .side { grid-template-columns:1fr; }
-  }
-  @media (max-width:760px) {
-    .page { width:min(calc(100% - 28px), 560px); }
-    .toolbar, .wrap { grid-template-columns:minmax(0,1fr); }
-    .toolbar { margin-top:20px; }
-    .side { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  }
-  @media (max-width:520px) {
-    .page { width:calc(100% - 8px); }
-    .masthead, .toolbar { margin-inline:8px; }
-    .side { margin-inline:8px; grid-template-columns:1fr; }
-    .cardcol { padding-inline:0; }
-    .field select { font-size:16px; }
-  }
-  @media (prefers-reduced-motion:reduce) {
-    #music.on { animation:none; }
-  }
+html,body{margin:0;background:#07120d;color:var(--ink);font:16px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
+.wrap{box-sizing:border-box;height:100vh;height:100svh;max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
+.hero{margin:auto 0}
+.title{margin:0 0 24px;font:800 clamp(40px,13vw,80px)/.94 var(--serif);text-transform:uppercase;letter-spacing:-.01em;background:linear-gradient(100deg,#b9822a 0,#f4d28a 30%,#e0a93b 50%,#f4d28a 70%,#b9822a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+.lbl{font:600 11px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.stack{display:grid;gap:10px;margin-top:16px}
+.btn{padding:16px 20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 32px rgba(0,0,0,.28)}
+.btn.gold{background:linear-gradient(135deg,rgba(244,210,138,.24),rgba(224,169,59,.07));color:var(--cream);border:1px solid rgba(244,210,138,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 36px rgba(224,169,59,.18)}
+/* Билет «Записаться на игру»: кремовая карточка с вырезами и отрывным корешком; раздела пока нет */
+.ticket{display:block;width:100%;margin:0 0 22px;padding:0;border:0;background:none;font:inherit;text-align:left;color:#2a1c05;cursor:default;filter:drop-shadow(0 14px 26px rgba(0,0,0,.42));transition:transform .25s}
+.ticket:active{transform:scale(.985)}
+@media (hover:hover){.ticket:hover{transform:translateY(-2px)}}
+.ticket:focus-visible{outline:2px solid var(--gold2);outline-offset:4px;border-radius:18px}
+.t-body{display:flex;align-items:stretch;min-height:68px;background:linear-gradient(135deg,#f7efdc,#ecdfc0);border-radius:16px;-webkit-mask-image:radial-gradient(circle 9px at calc(100% - 112px) 0,#0000 97%,#000),radial-gradient(circle 9px at calc(100% - 112px) 100%,#0000 97%,#000),radial-gradient(circle 9px at 0 50%,#0000 97%,#000),radial-gradient(circle 9px at 100% 50%,#0000 97%,#000);mask-image:radial-gradient(circle 9px at calc(100% - 112px) 0,#0000 97%,#000),radial-gradient(circle 9px at calc(100% - 112px) 100%,#0000 97%,#000),radial-gradient(circle 9px at 0 50%,#0000 97%,#000),radial-gradient(circle 9px at 100% 50%,#0000 97%,#000);-webkit-mask-composite:source-in,source-in,source-in;mask-composite:intersect,intersect,intersect}
+.t-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:14px 18px 14px 22px}
+.t-main small{display:block;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+.t-main b{font:700 21px/1.1 var(--serif)}
+.t-stub{flex:none;width:112px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;border-left:2px dashed rgba(42,28,5,.32);background:repeating-linear-gradient(135deg,rgba(122,84,16,.09) 0 6px,transparent 6px 12px);font:700 10px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#7a5410;white-space:nowrap}
+.t-stub i{width:8px;height:8px;border-radius:50%;background:#c98a14;box-shadow:0 0 0 0 rgba(201,138,20,.5);animation:tdot 2.4s ease-out infinite}
+@keyframes tdot{0%{box-shadow:0 0 0 0 rgba(201,138,20,.5)}70%,100%{box-shadow:0 0 0 9px rgba(201,138,20,0)}}
+.ticket.nudge .t-body{animation:tnudge .4s}
+@keyframes tnudge{20%{transform:translateX(-5px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
+@media (max-height:740px){.title{font-size:clamp(34px,10vw,56px);margin-bottom:14px}.ticket{margin-bottom:14px}.t-body{min-height:60px}.stack{margin-top:10px}}
 </style>
 </head>
 <body>
-  <div class="page">
-    <header class="masthead">
-      <span class="brand-mark" aria-hidden="true">MS</span>
-      <span class="league-title">Лига Пивных Животов</span>
-    </header>
-    <main>
-      <div class="toolbar">
-        <h1 class="page-title">Карточка игрока</h1>
-        <div class="controls">
-          <label class="field">
-            Игрок
-            <span class="field-control"><select id="picker"></select></span>
-          </label>
-          <label class="field">
-            Сезон
-            <span class="field-control"><select id="seasonPicker"></select></span>
-          </label>
-        </div>
-      </div>
-      <div class="wrap" id="root"><p class="loading" role="status">Загружаем карточку игрока…</p></div>
-    </main>
-  </div>
-  <button id="music" hidden aria-label="Музыка">♪</button>
-  <a id="trackLink" hidden target="_blank" rel="noopener">♪ Трек</a>
-
-<script src="index.js"></script>
-<script src="index-skin.js"></script>
+<main class="wrap">
+<header class="brand rv" style="--i:0"><span class="logo"><img src="assets/logo.PNG" alt=""></span><span class="wm">Лига Пивных Животов</span></header>
+<section class="hero">
+<h1 class="title rv" style="--i:1">Лига<br>Пивных<br>Животов</h1>
+<button type="button" class="ticket rv" id="bJoin" style="--i:2" aria-disabled="true"><span class="t-body"><span class="t-main"><small>Запись на тур</small><b>Записаться на игру</b></span><span class="t-stub"><i aria-hidden="true"></i>В разработке</span></span></button>
+<p class="lbl rv" style="--i:2">Сезон</p>
+<div class="chips rv" id="chips" style="--i:2"><span class="chip">…</span></div>
+<nav class="stack">
+<a class="btn gold rv" id="bRes" style="--i:3" href="matchesarchive.html"><span><small>Матчи и составы</small><b>Результаты матчей</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn rv" id="bStat" style="--i:4" href="card.html"><span><small>Голы, пасы, рейтинг</small><b>Личная статистика</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn rv" id="bTable" style="--i:5" href="statistics.html"><span><small>Все игроки, сортировка</small><b>Сводная статистика</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn rv" id="bSeason" style="--i:6" href="seasonend.html"><span><small>Итоги и рекорды</small><b>Итоги сезона</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</nav>
+</section>
+</main>
+<script src="theme.js" data-mode="hero"></script>
+<script>
+var SB='https://jndrxhmlgamzlqcfpqun.supabase.co',KEY='sb_publishable_lT94AQ-q-57M620LTo3NYQ_2zXO53GO';
+var tg=window.Telegram&&Telegram.WebApp;
+var inTg=!!(tg&&tg.initData);
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#07120d');tg.setBackgroundColor('#07120d')}catch(e){}}
+var K=new URLSearchParams(location.search).get('k')||'';
+var season=localStorage.getItem('season')||'';
+function link(page){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();return page+(q?'?'+q:'')}
+function links(){document.getElementById('bRes').href=link(inTg?'admin.html':'matchesarchive.html');document.getElementById('bStat').href=link('card.html');document.getElementById('bTable').href=link('statistics.html');document.getElementById('bSeason').href=link('seasonend.html')}
+function draw(years){
+var box=document.getElementById('chips');box.replaceChildren();
+years.forEach(function(y){var c=document.createElement('button');c.className='chip'+(String(y)===season?' on':'');c.textContent=y;
+c.onclick=function(){season=String(y);localStorage.setItem('season',season);try{tg&&tg.HapticFeedback.selectionChanged()}catch(e){}draw(years);links()};box.append(c)})}
+var join=document.getElementById('bJoin');
+join.addEventListener('click',function(){join.classList.remove('nudge');void join.offsetWidth;join.classList.add('nudge');try{tg&&tg.HapticFeedback.notificationOccurred('warning')}catch(e){}});
+fetch(SB+'/rest/v1/tours?select=tour_year&order=tour_year.desc&limit=1000',{headers:{apikey:KEY}})
+.then(function(r){if(!r.ok)throw 0;return r.json()})
+.then(function(rows){var ys=[];rows.forEach(function(r){if(ys.indexOf(r.tour_year)<0)ys.push(r.tour_year)});if(!ys.length)throw 0;return ys})
+.catch(function(){return [new Date().getFullYear()]})
+.then(function(ys){if(!ys.map(String).includes(season))season=String(ys[0]);draw(ys);links()});
+links();
+</script>
 </body>
 </html>
