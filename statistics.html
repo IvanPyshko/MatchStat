@@ -46,7 +46,7 @@ tbody tr.top1 .c-rk{color:#f4d28a}tbody tr.top2 .c-rk{color:#d9dde2}tbody tr.top
 <body>
 <main class="wrap">
 <header class="top rv" style="--i:0">
-<a class="brand" id="back" href="main.html" aria-label="На главную"><span class="logo"><img src="assets/logo.PNG" alt=""></span></a>
+<a class="brand" id="back" href="index.html" aria-label="На главную"><span class="logo"><img src="assets/logo.PNG" alt=""></span></a>
 <h1>Сводная статистика</h1>
 </header>
 <div class="sr rv" style="--i:1">
@@ -94,7 +94,7 @@ var CACHE={},rows=[];
 
 function num(v){return v==null||v===''?null:Number(v)}
 function fmt(v,d){v=num(v);if(v==null||isNaN(v))return '—';return v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})}
-function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='main.html'+(q?'?'+q:'')}
+function setBack(){var p=new URLSearchParams();if(season)p.set('season',season);if(K)p.set('k',K);var q=p.toString();$('back').href='index.html'+(q?'?'+q:'')}
 function haptic(){try{tg&&tg.HapticFeedback.selectionChanged()}catch(e){}}
 
 function chipRow(box,items,cur,on,cls){
