@@ -20,7 +20,7 @@ function homeLink(){
 var qs=new URLSearchParams(location.search),p=new URLSearchParams();
 var se=qs.get('season')||qs.get('year')||localStorage.getItem('season'),k=qs.get('k');
 if(se)p.set('season',se);if(k)p.set('k',k);
-var q=p.toString();return 'main.html'+(q?'?'+q:'')}
+var q=p.toString();return 'index.html'+(q?'?'+q:'')}
 function wireLogo(){
 if(document.getElementById('bRes'))return;
 var el=document.querySelector('.brand-mark,.brand .logo,.logo');
