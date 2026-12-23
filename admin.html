@@ -30,7 +30,7 @@ input,select{font:16px system-ui;padding:10px;border-radius:10px;border:1px soli
 .plist{overflow:auto;min-height:120px;max-height:calc(80vh - 150px)}
 .hint{color:var(--hint);font-size:14px}
 #pend{position:fixed;top:8px;right:10px;z-index:30;background:#d97706;color:#fff;border-radius:10px;padding:4px 8px;font-size:13px}
-.tabs{display:flex;gap:8px}.tabs .b{flex:1}.tabs .on{background:var(--acc);color:var(--accfg)}
+.tabs{display:flex;gap:6px}.tabs .b{flex:1;padding:12px 4px;font-size:14px}.tabs .on{background:var(--acc);color:var(--accfg)}
 .wide{width:100%;margin-top:8px}
 .readonly{opacity:.85}
 .badge{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px;background:#0004}
@@ -42,6 +42,9 @@ input,select{font:16px system-ui;padding:10px;border-radius:10px;border:1px soli
 .sum small{color:var(--hint);font-size:12px}
 .rt{font:700 17px system-ui;min-width:34px;text-align:right;color:var(--acc)}
 .rt.old{color:var(--hint);font-style:italic}
+.vsel{flex:1;max-width:52%;text-align:left;background:#0003;border:1px solid #fff2;border-radius:10px;padding:10px;color:var(--fg);font:600 15px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsel.empty{color:var(--hint);font-weight:400}
+.vsel::after{content:" ▾";color:var(--hint)}
 </style>
 </head>
 <body>
@@ -64,7 +67,7 @@ const call=async(action,params={})=>{
   if(!j.ok){const e=new Error(j.error);e.status=r.status;throw e}
   return j.data};
 
-const S={view:"home",tab:"matches",me:null,players:[],teams:[],tours:[],tour:null,squad:{},roster:new Set(),rat:{},matches:[],goals:[],match:null,q:"",lastTourId:null};
+const S={view:"home",tab:"matches",me:null,players:[],teams:[],tours:[],tour:null,squad:{},roster:new Set(),votes:{},rat:{},matches:[],goals:[],match:null,q:"",lastTourId:null};
 const byName=(a,b)=>a.name.localeCompare(b.name,"ru");
 const P=id=>(S.players.find(p=>p.id===id)||{name:"?"}).name;
 const T=id=>S.teams.find(t=>t.id===id);
@@ -77,7 +80,7 @@ const isOG=id=>{const o=OG();return !!o&&o.id===id};
 // пометка 🔄, если игрок забил/отдал пас за команду, в составе которой он не числится (замена)
 const subMark=(g,pid)=>(pid&&!isOG(pid)&&S.squad[pid]&&S.squad[pid]!==g.team_id)?" 🔄":"";
 // админы редактируют любой тур; остальные (viewer) только смотрят
- const canEdit=()=>!!S.me&&S.me.role!=="viewer";
+const canEdit=()=>!!S.me&&S.me.role!=="viewer";
 const isEditable=t=>!!t&&canEdit();
 
 // рейтинг игрока: за сезон тура, а если там пусто — за ближайший предыдущий (old=true)
@@ -109,7 +112,7 @@ async function pump(){
   if(busy)return;busy=true;
   while(Q.length){const op=Q[0];
     try{await call(op.action,op.params);Q.shift()}
-    catch(e){if(e.status>=400&&e.status<500){Q.length=0;say("Не сохранено: "+e.message.replace("player_has_activity:","у игрока уже есть голы/пасы/вратарство в этом туре:"));pend();if(S.tour)await open(S.tour)}else await sleep(3000)}
+    catch(e){if(e.status>=400&&e.status<500){Q.length=0;say("Не сохранено: "+e.message.replace("player_has_activity:","у игрока уже есть голы/пасы/вратарство в этом туре:").replace("self_vote","нельзя голосовать за себя").replace("candidate_not_in_roster","игрока нет в списке на тур").replace("voter_not_in_roster","голосующего нет в списке на тур"));pend();if(S.tour)await open(S.tour)}else await sleep(3000)}
     pend()}
   busy=false}
 addEventListener("online",pump);
@@ -128,23 +131,25 @@ function home(){
 async function open(t){
   if(Q.length)return say("Ещё отправляются данные, подождите…");
   try{S.tour=t;S.q="";
-    const [sq,ms,ro,rt]=await Promise.all([
+    const [sq,ms,ro,rt,vt]=await Promise.all([
       get(`tour_squads?tour_id=eq.${t.id}&select=player_id,team_id`),
       get(`matches?tour_id=eq.${t.id}&select=*&order=created_at`),
       get(`tour_roster?tour_id=eq.${t.id}&select=player_id`).catch(()=>[]),
-      get("player_overall_stats?select=player_id,year,rating&rating=not.is.null").catch(()=>[])]);
+      get("player_overall_stats?select=player_id,year,rating&rating=not.is.null").catch(()=>[]),
+      get(`tour_votes?tour_id=eq.${t.id}&select=voter_id,candidate_id`).catch(()=>[])]);
     S.squad=Object.fromEntries(sq.map(r=>[r.player_id,r.team_id]));S.matches=ms;
     S.roster=new Set(ro.map(r=>r.player_id));
+    S.votes=Object.fromEntries(vt.map(r=>[r.voter_id,r.candidate_id]));
     S.rat=buildRat(rt,t.tour_year);
     S.goals=ms.length?await get(`goals?match_id=in.(${ms.map(m=>m.id).join(",")})&select=*&order=created_at`):[];
     S.view="tour";S.tab=ms.length?"matches":((S.roster.size||sq.length)?"squad":"roster");draw()}
   catch(e){say(e.message)}}
 
-// ===== тур: список, команды, матчи =====
+// ===== тур: список, команды, матчи, голосование =====
 function tourView(){
   const t=S.tour, editable=isEditable(t);
-  const tabs=el("div",{class:"tabs"},...[["roster","Список"],["squad","Команды"],["matches","Матчи"]].map(([k,l])=>el("button",{class:"b"+(S.tab===k?" on":""),onclick:()=>{S.tab=k;draw()}},l)));
-  const body=S.tab==="roster"?rosterTab(editable):S.tab==="squad"?squadTab(editable):matchesTab(editable);
+  const tabs=el("div",{class:"tabs"},...[["roster","Список"],["squad","Команды"],["matches","Матчи"],["votes","Голосование"]].map(([k,l])=>el("button",{class:"b"+(S.tab===k?" on":""),onclick:()=>{S.tab=k;draw()}},l)));
+  const body=S.tab==="roster"?rosterTab(editable):S.tab==="squad"?squadTab(editable):S.tab==="votes"?votesTab(editable):matchesTab(editable);
   $.replaceChildren(topbar(`Тур ${t.tour_number} · ${t.played_on}${t.id===S.lastTourId?" · последний":""}${editable?"":" · просмотр"}`,()=>{S.view="home";draw()}),tabs,body)}
 
 // вкладка «Список»: кто придёт на игру (из всех игроков)
@@ -155,8 +160,9 @@ function rosterTab(editable){
   const toggle=p=>{
     if(!editable)return;buzz();
     if(S.roster.has(p.id)){
-      const rm=()=>{S.roster.delete(p.id);delete S.squad[p.id];save();render()};
-      if(S.squad[p.id])ask(`${p.name} уже в команде. Убрать из списка и из команды?`,rm);else rm();
+      const rm=()=>{S.roster.delete(p.id);delete S.squad[p.id];delete S.votes[p.id];for(const v of Object.keys(S.votes))if(S.votes[v]===p.id)delete S.votes[v];save();render()};
+      const hasVote=S.votes[p.id]||Object.values(S.votes).includes(p.id);
+      if(S.squad[p.id]||hasVote)ask(`${p.name}: удалить из списка${S.squad[p.id]?", из команды":""}${hasVote?" и все голоса, связанные с ним":""}?`,rm);else rm();
     }else{S.roster.add(p.id);save();render()}};
   const render=()=>{
     cnt.textContent=`В списке на игру: ${S.roster.size}`;
@@ -207,6 +213,48 @@ function squadTab(editable){
   render();
   d.append(sum,list);
   return d}
+
+// вкладка «Голосование»: для каждого игрока списка — за кого он проголосовал (только из списка тура, не за себя)
+function votesTab(editable){
+  const d=el("div"),cnt=el("div",{class:"hint",style:"margin:8px 0"}),list=el("div");
+  const voters=S.players.filter(p=>S.roster.has(p.id)&&!isOG(p.id)).sort(byName);
+  if(!voters.length){
+    d.append(el("div",{class:"hint",style:"margin:14px 0"},"Сначала выберите список игроков на игру."),
+      editable?el("button",{class:"b p wide",onclick:()=>{S.tab="roster";draw()}},"К списку"):null);
+    return d}
+  const setVote=(voter,cand)=>{
+    if(cand)S.votes[voter.id]=cand.id;else delete S.votes[voter.id];
+    enqueue("set_vote",{p_tour:S.tour.id,p_voter:voter.id,p_candidate:cand?cand.id:null});render()};
+  const render=()=>{
+    cnt.textContent=`Проголосовали: ${voters.filter(v=>S.votes[v.id]).length} из ${voters.length}`;
+    list.replaceChildren(...voters.map(v=>{const c=S.votes[v.id];
+      return el("div",{class:"row"},el("div",{class:"n"},v.name),
+        el("button",{class:"vsel"+(c?"":" empty"),disabled:editable?null:"",onclick:()=>editable&&pickVote(v,setVote)},c?P(c):"выбрать…"))}));
+  };
+  d.append(cnt,list);
+  render();
+  return d}
+
+// выпадающий список с поиском: кандидаты — только игроки списка тура, кроме самого голосующего
+function pickVote(voter,cb){
+  const close=()=>sh.remove();
+  const list=el("div",{class:"plist"});
+  const q=el("input",{type:"search",placeholder:"Начните вводить имя…",autocomplete:"off",enterkeyhint:"search"});
+  const cur=S.votes[voter.id];
+  const render=()=>{
+    const words=q.value.trim().toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
+    const arr=S.players.filter(p=>S.roster.has(p.id)&&p.id!==voter.id&&!isOG(p.id)&&words.every(w=>p.name.toLocaleLowerCase("ru").includes(w))).sort(byName);
+    list.replaceChildren(...(arr.length?arr.map(p=>el("button",{class:"pl",style:`background:${p.id===cur?"var(--acc);color:var(--accfg)":"#334155"}`,onclick:()=>{close();buzz();cb(voter,p)}},p.name,p.id===cur?" ✓":"")):[el("div",{class:"hint",style:"padding:8px 0"},"Никого не найдено среди игроков тура")]));
+  };
+  q.oninput=render;
+  const sh=el("div",{class:"sheet",onclick:close},el("div",{class:"pick",onclick:e=>e.stopPropagation()},
+    el("div",{class:"hint"},`За кого проголосовал ${voter.name}?`),
+    q,list,
+    cur?el("button",{class:"b wide",onclick:()=>{close();cb(voter,null)}},"Снять голос"):null,
+    el("button",{class:"b wide",onclick:close},"Отмена")));
+  render();
+  document.body.append(sh);
+  q.focus()}
 
 function matchesTab(editable){
   const d=el("div");
