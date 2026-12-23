@@ -218,12 +218,13 @@ function rosterTab(editable){
   render();
   return d}
 
-// вкладка «Команды»: распределение игроков из списка по командам, рейтинг виден
+// вкладка «Команды»: распределение игроков из списка по командам; сначала нераспределенные, далее по командам, внутри — по рейтингу
 function squadTab(editable){
   const d=el("div");
   const ids=new Set([...S.roster,...Object.keys(S.squad)]);
-  const players=S.players.filter(p=>ids.has(p.id)&&!isOG(p.id))
-    .sort((a,b)=>((ratV(b.id)??-1)-(ratV(a.id)??-1))||byName(a,b));
+  const cmpRat=(a,b)=>((ratV(b.id)??-1)-(ratV(a.id)??-1))||byName(a,b);
+  const grp=p=>{const t=S.squad[p.id];return t?S.teams.findIndex(x=>x.id===t):-1};
+  const players=S.players.filter(p=>ids.has(p.id)&&!isOG(p.id)).sort(cmpRat);
   if(!players.length){
     d.append(el("div",{class:"hint",style:"margin:14px 0"},"Сначала выберите список игроков на игру."),
       editable?el("button",{class:"b p wide",onclick:()=>{S.tab="roster";draw()}},"К списку"):null);
@@ -234,19 +235,25 @@ function squadTab(editable){
     if(!editable)return;buzz();
     if(S.squad[p.id]===t.id)delete S.squad[p.id];else S.squad[p.id]=t.id;
     save();render()};
+  const rowOf=p=>{const tid=S.squad[p.id],tm=tid&&T(tid);
+    return el("div",{class:"row goal-row",style:`border-left-color:${tm?tm.color:"transparent"}`},
+      el("div",{class:"n"},p.name),ratEl(p.id),
+      ...S.teams.map(t=>el("button",{class:"dot"+(tid===t.id?" on":""),style:`background:${t.color}`,"aria-label":t.name,onclick:()=>assign(p,t)})))};
   const render=()=>{
     sum.replaceChildren(...S.teams.map(t=>{
       const m=players.filter(p=>S.squad[p.id]===t.id),rs=m.map(p=>ratV(p.id)).filter(x=>x!=null);
       const s=rs.reduce((a,x)=>a+x,0);
       return el("div",{style:`--c:${t.color}`},el("small",{style:`color:${t.color}`},t.name),el("b",{},String(m.length)),
         el("small",{},`Σ ${Math.round(s)} · ср ${rs.length?(s/rs.length).toFixed(1):"—"}`))}));
-    const free=players.filter(p=>!S.squad[p.id]).length;
-    list.replaceChildren(el("div",{class:"hint",style:"margin:6px 0"},free?`Не распределены: ${free}`:"Все распределены"),
-      ...players.map(p=>{const tid=S.squad[p.id],tm=tid&&T(tid);
-        return el("div",{class:"row goal-row",style:`border-left-color:${tm?tm.color:"transparent"}`},
-          el("div",{class:"n"},p.name),ratEl(p.id),
-          ...S.teams.map(t=>el("button",{class:"dot"+(tid===t.id?" on":""),style:`background:${t.color}`,"aria-label":t.name,onclick:()=>assign(p,t)})))}),
-      el("div",{class:"hint",style:"margin:10px 0"},"Рейтинг — за текущий сезон; серым курсивом — за прошлый, если в этом ещё нет. Нажмите на цвет команды, чтобы назначить; повторное нажатие снимает."));
+    const sorted=[...players].sort((a,b)=>(grp(a)-grp(b))||cmpRat(a,b));
+    const rows=[];let prev=null;
+    sorted.forEach(p=>{const g=grp(p);
+      if(g!==prev){prev=g;const tm=S.teams[g],n=sorted.filter(x=>grp(x)===g).length;
+        rows.push(el("div",{class:"hint",style:`margin:12px 0 2px;font-weight:700;${tm?"color:"+tm.color:""}`},`${tm?tm.name:"Не распределены"} · ${n}`))}
+      rows.push(rowOf(p))});
+    if(!sorted.some(p=>grp(p)===-1))rows.unshift(el("div",{class:"hint",style:"margin:6px 0"},"Все распределены"));
+    rows.push(el("div",{class:"hint",style:"margin:10px 0"},"Рейтинг — за текущий сезон; серым курсивом — за прошлый, если в этом ещё нет. Нажмите на цвет команды, чтобы назначить; повторное нажатие снимает."));
+    list.replaceChildren(...rows);
   };
   render();
   d.append(sum,list);
