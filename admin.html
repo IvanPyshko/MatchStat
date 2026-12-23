@@ -30,7 +30,7 @@ input,select{font:16px system-ui;padding:10px;border-radius:10px;border:1px soli
 .plist{overflow:auto;min-height:120px;max-height:calc(80vh - 150px)}
 .hint{color:var(--hint);font-size:14px}
 #pend{position:fixed;top:8px;right:10px;z-index:30;background:#d97706;color:#fff;border-radius:10px;padding:4px 8px;font-size:13px}
-.tabs{display:flex;gap:6px}.tabs .b{flex:1;padding:12px 4px;font-size:14px}.tabs .on{background:var(--acc);color:var(--accfg)}
+.tabs{display:flex;gap:6px;margin-bottom:6px}.tabs .b{flex:1;padding:12px 4px;font-size:14px}.tabs .on{background:var(--acc);color:var(--accfg)}
 .wide{width:100%;margin-top:8px}
 .readonly{opacity:.85}
 .badge{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px;background:#0004}
@@ -45,6 +45,14 @@ input,select{font:16px system-ui;padding:10px;border-radius:10px;border:1px soli
 .vsel{flex:1;max-width:52%;text-align:left;background:#0003;border:1px solid #fff2;border-radius:10px;padding:10px;color:var(--fg);font:600 15px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsel.empty{color:var(--hint);font-weight:400}
 .vsel::after{content:" ▾";color:var(--hint)}
+.stw{overflow-x:auto;margin-top:8px}
+.stbl{width:100%;border-collapse:collapse;text-align:center}
+.stbl th{padding:8px 3px;background:#d9b44a33;color:var(--acc);font:600 12px system-ui;border:1px solid #d9b44a44}
+.stbl td{padding:11px 3px;border:1px solid #fff2;font:600 15px system-ui;font-variant-numeric:tabular-nums}
+.stbl td.pl2{background:#d9b44a28;color:var(--acc);font:800 18px system-ui}
+.stbl td.tn{font:700 14px system-ui;color:var(--c)}
+.stbl td.tn small{color:var(--hint);font:600 12px system-ui}
+.stbl td.pt{background:#d9b44a28;color:var(--acc);font:800 18px system-ui}
 </style>
 </head>
 <body>
@@ -145,12 +153,42 @@ async function open(t){
     S.view="tour";S.tab=ms.length?"matches":((S.roster.size||sq.length)?"squad":"roster");draw()}
   catch(e){say(e.message)}}
 
-// ===== тур: список, команды, матчи, голосование =====
+// ===== тур: список, команды, матчи, таблица, голосование =====
 function tourView(){
   const t=S.tour, editable=isEditable(t);
-  const tabs=el("div",{class:"tabs"},...[["roster","Список"],["squad","Команды"],["matches","Матчи"],["votes","Голосование"]].map(([k,l])=>el("button",{class:"b"+(S.tab===k?" on":""),onclick:()=>{S.tab=k;draw()}},l)));
-  const body=S.tab==="roster"?rosterTab(editable):S.tab==="squad"?squadTab(editable):S.tab==="votes"?votesTab(editable):matchesTab(editable);
+  const mk=([k,l])=>el("button",{class:"b"+(S.tab===k?" on":""),onclick:()=>{S.tab=k;draw()}},l);
+  const tabs=el("div",{},
+    el("div",{class:"tabs"},...[["roster","Список"],["squad","Команды"]].map(mk)),
+    el("div",{class:"tabs"},...[["matches","Матчи"],["table","Таблица"],["votes","Голосование"]].map(mk)));
+  const body=S.tab==="roster"?rosterTab(editable):S.tab==="squad"?squadTab(editable):S.tab==="votes"?votesTab(editable):S.tab==="table"?tableTab():matchesTab(editable);
   $.replaceChildren(topbar(`Тур ${t.tour_number} · ${t.played_on}${t.id===S.lastTourId?" · последний":""}${editable?"":" · просмотр"}`,()=>{S.view="home";draw()}),tabs,body)}
+
+// вкладка «Таблица»: таблица тура как на сайте, но очки сразу после команды
+function tableTab(){
+  const d=el("div"),box=el("div",{class:"hint",style:"margin:14px 0"},"Загрузка…");
+  d.append(box);
+  const tourId=S.tour.id;
+  (async()=>{
+    for(let i=0;i<20&&Q.length;i++)await sleep(300);
+    try{
+      const st=await get(`tour_standings?tour_id=eq.${tourId}&select=*&order=place`);
+      if(S.tour.id!==tourId||S.tab!=="table"||!box.isConnected)return;
+      if(!st.length){box.textContent="Таблица появится после первых матчей";return}
+      const pw={};
+      for(const[pid,tid]of Object.entries(S.squad)){const r=ratV(pid);if(r!=null)pw[tid]=(pw[tid]||0)+r}
+      const tb=el("table",{class:"stbl"}),hd=el("thead"),hr=el("tr");
+      ["Место","Команда","Очки","W","D","L","Голы","Разница"].forEach(x=>hr.append(el("th",{},x)));
+      hd.append(hr);tb.append(hd);
+      const bd=el("tbody");
+      st.forEach(s=>{
+        const tn=el("td",{class:"tn",style:`--c:${s.team_color||"#ccc"}`},s.team_name);
+        if(pw[s.team_id]!=null)tn.append(" ",el("small",{},`(${Math.round(pw[s.team_id])})`));
+        bd.append(el("tr",{},el("td",{class:"pl2"},String(s.place)),tn,el("td",{class:"pt"},String(s.points)),el("td",{},String(s.wins)),el("td",{},String(s.draws)),el("td",{},String(s.losses)),el("td",{},`${s.goals_for}-${s.goals_against}`),el("td",{},String(s.goal_diff))))});
+      tb.append(bd);
+      box.replaceWith(el("div",{},el("div",{class:"stw"},tb),el("div",{class:"hint",style:"margin:10px 4px"},"В скобках — сила команды (сумма рейтингов игроков). Победа — 3 очка, ничья — 1. При равенстве очков: личные встречи, затем разница забитых и пропущенных.")));
+    }catch(e){box.textContent=e.message}
+  })();
+  return d}
 
 // вкладка «Список»: кто придёт на игру (из всех игроков)
 function rosterTab(editable){
