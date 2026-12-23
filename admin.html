@@ -58,7 +58,7 @@ const $=document.getElementById("app"), sleep=ms=>new Promise(r=>setTimeout(r,ms
 const buzz=()=>{try{tg.HapticFeedback.impactOccurred("light")}catch(e){}};
 const say=m=>tg&&tg.showAlert?tg.showAlert(m):alert(m);
 const ask=(m,cb)=>tg&&tg.showConfirm?tg.showConfirm(m,ok=>ok&&cb()):confirm(m)&&cb();
-const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==="class")e.className=v;else if(a==="style")e.style.cssText=v;else if(a.startsWith("on"))e[a]=v;else e.setAttribute(a,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(v==null||v===false)continue;if(a==="class")e.className=v;else if(a==="style")e.style.cssText=v;else if(a.startsWith("on"))e[a]=v;else e.setAttribute(a,v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
 
 const get=async q=>{const r=await fetch(`${SB}/rest/v1/${q}`,{headers:{apikey:KEY}});if(!r.ok)throw new Error("Ошибка загрузки ("+r.status+")");return r.json()};
 const call=async(action,params={})=>{
